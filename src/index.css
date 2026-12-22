@@ -4,3 +4,18 @@
 
 /* Seller product submission panel */
 .seller-listing-panel{margin-top:24px;padding-top:22px;border-top:1px solid var(--line)}.seller-listing-panel h3{font:600 20px "Space Grotesk";margin:0 0 8px}.seller-listing-panel>p{margin:0 0 16px}.auth-form textarea,.auth-form select{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:11px;outline:0;background:var(--bg);color:var(--ink);font:13px "DM Sans";resize:vertical}.auth-form textarea:focus,.auth-form select:focus{border-color:var(--orange);box-shadow:0 0 0 3px #f9a00815}.auth-form input[type=file]{font-size:11px;padding:10px}
+
+
+/* SUNNET administrator moderation */
+.admin-moderation{width:100%;margin:26px 0;padding:22px;border:1px solid var(--line,rgba(255,255,255,.14));border-radius:18px;background:var(--surface,rgba(255,255,255,.035));text-align:left}
+.admin-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:22px}
+.admin-heading h3{margin:6px 0;font-family:var(--font-display,"Space Grotesk",sans-serif);font-size:1.5rem}
+.admin-heading p,.moderation-item small{display:block;margin:0;color:var(--muted,#9aa5b2);font-size:.88rem}
+.admin-moderation h4{margin:22px 0 10px;font-size:.95rem}
+.moderation-item{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 0;border-top:1px solid var(--line,rgba(255,255,255,.12))}
+.moderation-item b{display:block;margin-bottom:4px}
+.moderation-actions{display:flex;gap:8px;flex-shrink:0}
+.moderation-actions button{border:1px solid var(--line,rgba(255,255,255,.18));border-radius:9px;padding:8px 12px;background:transparent;color:inherit;font:inherit;font-size:.82rem;cursor:pointer}
+.moderation-actions button:first-child{background:var(--accent,#f4a340);border-color:var(--accent,#f4a340);color:#171717}
+.moderation-actions button:disabled{opacity:.5;cursor:not-allowed}
+@media(max-width:600px){.admin-moderation{padding:16px}.admin-heading{flex-direction:column}.moderation-item{align-items:flex-start;flex-direction:column}.moderation-actions{width:100%}.moderation-actions button{flex:1}}
