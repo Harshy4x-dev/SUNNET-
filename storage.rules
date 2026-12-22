@@ -1,9 +1,18 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
-    // Default deny until authenticated upload paths and ownership checks are implemented.
-    match /{allPaths=**} {
-      allow read, write: if false;
+    function verifiedSeller(uid) {
+      return request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true
+        && firestore.exists(/databases/(default)/documents/users/$(uid))
+        && firestore.get(/databases/(default)/documents/users/$(uid)).data.role == 'seller'
+        && firestore.get(/databases/(default)/documents/users/$(uid)).data.sellerVerification == 'verified'
+        && firestore.get(/databases/(default)/documents/users/$(uid)).data.status == 'active';
     }
+    match /listing-images/{uid}/{fileName} {
+      allow read: if true;
+      allow write: if verifiedSeller(uid) && request.resource.size < 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+    }
+    match /{allPaths=**} { allow read, write: if false; }
   }
 }
