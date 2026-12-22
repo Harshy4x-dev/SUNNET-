@@ -1,0 +1,34 @@
+import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { db } from "./firebase";
+
+export interface SellerVerificationInput {
+  businessName: string;
+  phone: string;
+  businessType: string;
+}
+
+export async function submitSellerVerification(uid: string, input: SellerVerificationInput): Promise<void> {
+  if (!db) throw new Error("SUNNET database is not connected.");
+  const profileRef = doc(db, "users", uid);
+  const profile = await getDoc(profileRef);
+  if (!profile.exists() || profile.data().role !== "seller") {
+    throw new Error("Only registered seller accounts can request seller verification.");
+  }
+  if (profile.data().sellerVerification === "verified") {
+    throw new Error("This seller account is already verified.");
+  }
+  const requestRef = doc(db, "sellerVerificationRequests", uid);
+  const existing = await getDoc(requestRef);
+  if (existing.exists() && existing.data().status === "pending") {
+    throw new Error("Your seller verification request is already awaiting review.");
+  }
+  await setDoc(requestRef, {
+    uid,
+    businessName: input.businessName.trim(),
+    phone: input.phone.trim(),
+    businessType: input.businessType.trim(),
+    status: "pending",
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp()
+  });
+}
