@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { User } from "firebase/auth";
+import type { FormEvent } from "react";
 import { Wallet, ArrowDownToLine, ArrowUpFromLine, RefreshCw } from "lucide-react";
 
 type Tx = { id:string; type:string; amountMinor:number; status:string; createdAt:string|null };
@@ -33,7 +34,7 @@ export default function WalletPanel({ user, isAdmin=false }: { user:User; isAdmi
     request("/api/wallet/verify","POST",{txRef,transactionId}).then(()=>{setMessage("Wallet deposit confirmed.");window.history.replaceState({}, "", window.location.pathname);return load();}).catch(e=>setError(e.message));
   },[request,load]);
   const fund=async()=>{setBusy(true);setError("");setMessage("");try{const data=await request("/api/wallet/deposit","POST",{amount:Number(amount)});window.location.assign(data.checkoutUrl);}catch(e){setError(e instanceof Error?e.message:"Could not start funding.");setBusy(false);}};
-  const withdraw=async(e:React.FormEvent)=>{e.preventDefault();setBusy(true);setError("");setMessage("");try{await request("/api/wallet/withdraw","POST",{amount:Number(amount),bankCode,accountNumber,accountName});setMessage("Withdrawal request submitted for administrator review.");setAmount("");await load();}catch(e){setError(e instanceof Error?e.message:"Withdrawal failed.");}finally{setBusy(false);}};
+  const withdraw=async(e:FormEvent)=>{e.preventDefault();setBusy(true);setError("");setMessage("");try{await request("/api/wallet/withdraw","POST",{amount:Number(amount),bankCode,accountNumber,accountName});setMessage("Withdrawal request submitted for administrator review.");setAmount("");await load();}catch(e){setError(e instanceof Error?e.message:"Withdrawal failed.");}finally{setBusy(false);}};
   const review=async(id:string,action:string)=>{setBusy(true);setError("");try{const payoutReference=action==="paid"?window.prompt("Enter the bank transfer/payout reference:")?.trim():"";if(action==="paid"&&!payoutReference)return;await request("/api/admin/withdrawals","POST",{id,action,payoutReference});setMessage("Withdrawal updated.");await load();}catch(e){setError(e instanceof Error?e.message:"Update failed.");}finally{setBusy(false);}};
   return <section className="wallet-panel">
     <div className="wallet-heading"><div><div className="eyebrow">SUNNET MONEY</div><h3><Wallet size={21}/> Your wallet</h3></div><button className="button button-small" onClick={()=>load()} disabled={busy}><RefreshCw size={14}/> Refresh</button></div>
