@@ -44,6 +44,11 @@ function App() {
   const [verificationMessage, setVerificationMessage] = useState("");
   const [verificationError, setVerificationError] = useState("");
   const [verificationBusy, setVerificationBusy] = useState(false);
+  const [isSunnetAdmin, setIsSunnetAdmin] = useState(false);
+  const [adminQueue, setAdminQueue] = useState<{ sellers: Array<Record<string, unknown> & {id:string}>; listings: Array<Record<string, unknown> & {id:string}> }>({ sellers: [], listings: [] });
+  const [adminMessage, setAdminMessage] = useState("");
+  const [adminError, setAdminError] = useState("");
+  const [adminBusy, setAdminBusy] = useState(false);
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -52,8 +57,40 @@ function App() {
 
   useEffect(() => {
     if (!auth) return;
-    return onAuthStateChanged(auth, (nextUser) => { setUser(nextUser); setProfileRole(null); if (nextUser?.emailVerified) getSellerProfile(nextUser.uid).then(profile => { setProfileRole(profile?.role === "seller" ? "seller" : "buyer"); setSellerVerified(profile?.sellerVerification === "verified"); }).catch(() => { setProfileRole(null); setSellerVerified(false); }); });
+    return onAuthStateChanged(auth, (nextUser) => { setUser(nextUser); setProfileRole(null); setIsSunnetAdmin(false); if (nextUser?.emailVerified) { loadAdminQueue(nextUser); getSellerProfile(nextUser.uid).then(profile => { setProfileRole(profile?.role === "seller" ? "seller" : "buyer"); setSellerVerified(profile?.sellerVerification === "verified"); }).catch(() => { setProfileRole(null); setSellerVerified(false); }); } });
   }, []);
+
+  const loadAdminQueue = async (activeUser: User) => {
+    setAdminError("");
+    try {
+      const token = await activeUser.getIdToken();
+      const response = await fetch("/api/admin/queue", { headers: { Authorization: `Bearer ${token}` } });
+      const data = await response.json();
+      if (!response.ok) { setIsSunnetAdmin(false); return; }
+      setIsSunnetAdmin(true);
+      setAdminQueue({ sellers: data.sellers ?? [], listings: data.listings ?? [] });
+    } catch { setAdminError("Could not connect to the moderation service."); }
+  };
+
+  const moderateSubmission = async (target: "seller" | "listing", id: string, decision: "approve" | "reject") => {
+    if (!user) return;
+    const reason = decision === "reject" ? window.prompt("Reason for rejection (required):")?.trim() ?? "" : "";
+    if (decision === "reject" && !reason) return;
+    setAdminBusy(true); setAdminError(""); setAdminMessage("");
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch("/api/admin/moderate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ target, id, decision, reason })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Moderation action failed.");
+      setAdminMessage(`${target === "seller" ? "Seller application" : "Product listing"} ${decision === "approve" ? "approved" : "rejected"}.`);
+      await loadAdminQueue(user);
+    } catch (error) { setAdminError(error instanceof Error ? error.message : "Moderation action failed."); }
+    finally { setAdminBusy(false); }
+  };
 
   const scrollTo = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
@@ -193,7 +230,17 @@ function App() {
 
       <section className="account-section" id="account">
         <div className="account-intro"><div className="eyebrow">{user ? "ACCOUNT SESSION" : "YOUR NEXT MOVE"}</div><h2>{user ? "Welcome back." : "Ready to make"}<br/><em>{user ? "You're signed in." : "something happen?"}</em></h2><p>{user ? user.email : "Create your SUNNET account to get ready for marketplace access."}</p></div>
-        {user ? <div className="auth-card auth-success"><ShieldCheck size={30}/><h3>Email verified</h3><p>Your authenticated session is active. {profileRole === "seller" ? "Complete seller verification before your seller tools are enabled." : "Your buyer account is ready for marketplace features."}</p>{profileRole === "seller" && <form className="auth-form" onSubmit={submitVerification}><label>Business or store name<input required minLength={2} value={businessName} onChange={e=>setBusinessName(e.target.value)} placeholder="Your business name"/></label><label>Contact phone<input required type="tel" value={businessPhone} onChange={e=>setBusinessPhone(e.target.value)} placeholder="e.g. 08012345678"/></label><label>Business type<input required value={businessType} onChange={e=>setBusinessType(e.target.value)} placeholder="e.g. Fashion, electronics, groceries"/></label>{verificationMessage && <div className="auth-message">{verificationMessage}</div>}{verificationError && <div className="auth-error" role="alert">{verificationError}</div>}<button className="button auth-submit" type="submit" disabled={verificationBusy}>{verificationBusy ? "Submitting…" : "Request seller verification"} <ArrowRight size={16}/></button></form>}{profileRole === "seller" && <div className="seller-listing-panel"><h3>List a product</h3><p className="auth-footnote">{sellerVerified ? "Your seller account is verified. Submit products for marketplace review." : "Product publishing is locked until your seller account is verified."}</p>{listingMessage && <div className="auth-message">{listingMessage}</div>}{listingError && <div className="auth-error" role="alert">{listingError}</div>}<form className="auth-form" onSubmit={submitListing}><label>Product title<input required minLength={3} maxLength={100} value={listingTitle} onChange={e=>setListingTitle(e.target.value)} placeholder="What are you selling?"/></label><label>Description<textarea required minLength={15} maxLength={3000} rows={4} value={listingDescription} onChange={e=>setListingDescription(e.target.value)} placeholder="Describe the product and its important details."/></label><label>Category<select value={listingCategory} onChange={e=>setListingCategory(e.target.value)}>{marketplaceCategories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</select></label><label>Price (₦)<input required type="number" min="1" step="0.01" value={listingPrice} onChange={e=>setListingPrice(e.target.value)} placeholder="e.g. 25000"/></label><label>Available quantity<input required type="number" min="1" max="100000" step="1" value={listingStock} onChange={e=>setListingStock(e.target.value)}/></label><label>Condition<select value={listingCondition} onChange={e=>setListingCondition(e.target.value as "new" | "used" | "refurbished")}><option value="new">New</option><option value="used">Used</option><option value="refurbished">Refurbished</option></select></label><label>City<input required value={listingCity} onChange={e=>setListingCity(e.target.value)} placeholder="e.g. Ikeja, Lagos"/></label><label>Product images (1–5)<input id="listing-images" type="file" accept="image/jpeg,image/png,image/webp" multiple required onChange={e=>setListingImages(e.target.files)}/><small className="auth-footnote">JPEG, PNG or WebP. Maximum 5 MB each.</small></label><button className="button auth-submit" type="submit" disabled={!sellerVerified || listingBusy}>{listingBusy ? "Submitting…" : "Submit product for review"} <ArrowRight size={16}/></button></form></div>}<button className="button" onClick={() => auth && signOut(auth)}>Sign out <LogOut size={16}/></button></div> :
+        {user ? <div className="auth-card auth-success"><ShieldCheck size={30}/>
+          {isSunnetAdmin && <section className="admin-moderation">
+            <div className="admin-heading"><div><div className="eyebrow">CONTROL CENTRE</div><h3>Moderation queue</h3><p>Review seller applications and products before they go live.</p></div><button className="button button-small" onClick={() => loadAdminQueue(user)}>Refresh queue</button></div>
+            {adminMessage && <div className="auth-message">{adminMessage}</div>}
+            {adminError && <div className="auth-error" role="alert">{adminError}</div>}
+            <h4>Seller applications · {adminQueue.sellers.length}</h4>
+            {adminQueue.sellers.length === 0 ? <p className="auth-footnote">No pending seller applications.</p> : adminQueue.sellers.map(item => <article className="moderation-item" key={item.id}><div><b>{String(item.businessName ?? "Seller application")}</b><small>{String(item.businessType ?? "Business type not supplied")} · {String(item.phone ?? "")}</small></div><div className="moderation-actions"><button disabled={adminBusy} onClick={() => moderateSubmission("seller", item.id, "approve")}>Approve</button><button disabled={adminBusy} onClick={() => moderateSubmission("seller", item.id, "reject")}>Reject</button></div></article>)}
+            <h4>Product listings · {adminQueue.listings.length}</h4>
+            {adminQueue.listings.length === 0 ? <p className="auth-footnote">No pending product listings.</p> : adminQueue.listings.map(item => <article className="moderation-item" key={item.id}><div><b>{String(item.title ?? "Untitled product")}</b><small>{String(item.city ?? "Location not supplied")} · {String(item.categoryId ?? "Uncategorised")}</small></div><div className="moderation-actions"><button disabled={adminBusy} onClick={() => moderateSubmission("listing", item.id, "approve")}>Approve</button><button disabled={adminBusy} onClick={() => moderateSubmission("listing", item.id, "reject")}>Reject</button></div></article>)}
+          </section>}
+          <h3>Email verified</h3><h3>Email verified</h3><p>Your authenticated session is active. {profileRole === "seller" ? "Complete seller verification before your seller tools are enabled." : "Your buyer account is ready for marketplace features."}</p>{profileRole === "seller" && <form className="auth-form" onSubmit={submitVerification}><label>Business or store name<input required minLength={2} value={businessName} onChange={e=>setBusinessName(e.target.value)} placeholder="Your business name"/></label><label>Contact phone<input required type="tel" value={businessPhone} onChange={e=>setBusinessPhone(e.target.value)} placeholder="e.g. 08012345678"/></label><label>Business type<input required value={businessType} onChange={e=>setBusinessType(e.target.value)} placeholder="e.g. Fashion, electronics, groceries"/></label>{verificationMessage && <div className="auth-message">{verificationMessage}</div>}{verificationError && <div className="auth-error" role="alert">{verificationError}</div>}<button className="button auth-submit" type="submit" disabled={verificationBusy}>{verificationBusy ? "Submitting…" : "Request seller verification"} <ArrowRight size={16}/></button></form>}{profileRole === "seller" && <div className="seller-listing-panel"><h3>List a product</h3><p className="auth-footnote">{sellerVerified ? "Your seller account is verified. Submit products for marketplace review." : "Product publishing is locked until your seller account is verified."}</p>{listingMessage && <div className="auth-message">{listingMessage}</div>}{listingError && <div className="auth-error" role="alert">{listingError}</div>}<form className="auth-form" onSubmit={submitListing}><label>Product title<input required minLength={3} maxLength={100} value={listingTitle} onChange={e=>setListingTitle(e.target.value)} placeholder="What are you selling?"/></label><label>Description<textarea required minLength={15} maxLength={3000} rows={4} value={listingDescription} onChange={e=>setListingDescription(e.target.value)} placeholder="Describe the product and its important details."/></label><label>Category<select value={listingCategory} onChange={e=>setListingCategory(e.target.value)}>{marketplaceCategories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</select></label><label>Price (₦)<input required type="number" min="1" step="0.01" value={listingPrice} onChange={e=>setListingPrice(e.target.value)} placeholder="e.g. 25000"/></label><label>Available quantity<input required type="number" min="1" max="100000" step="1" value={listingStock} onChange={e=>setListingStock(e.target.value)}/></label><label>Condition<select value={listingCondition} onChange={e=>setListingCondition(e.target.value as "new" | "used" | "refurbished")}><option value="new">New</option><option value="used">Used</option><option value="refurbished">Refurbished</option></select></label><label>City<input required value={listingCity} onChange={e=>setListingCity(e.target.value)} placeholder="e.g. Ikeja, Lagos"/></label><label>Product images (1–5)<input id="listing-images" type="file" accept="image/jpeg,image/png,image/webp" multiple required onChange={e=>setListingImages(e.target.files)}/><small className="auth-footnote">JPEG, PNG or WebP. Maximum 5 MB each.</small></label><button className="button auth-submit" type="submit" disabled={!sellerVerified || listingBusy}>{listingBusy ? "Submitting…" : "Submit product for review"} <ArrowRight size={16}/></button></form></div>}<button className="button" onClick={() => auth && signOut(auth)}>Sign out <LogOut size={16}/></button></div> :
         <div className="auth-card">
           <div className="auth-tabs"><button className={authMode==="register"?"active":""} onClick={()=>{setAuthMode("register");setAuthError("");setAuthMessage("")}}>Create account</button><button className={authMode==="login"?"active":""} onClick={()=>{setAuthMode("login");setAuthError("");setAuthMessage("")}}>Log in</button></div>
           {!firebaseConfigured && <div className="setup-note"><b>Foundation mode</b><span>Firebase config is not set. Connect the project's web app credentials to enable account actions.</span></div>}
