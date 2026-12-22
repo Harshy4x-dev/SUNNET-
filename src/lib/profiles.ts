@@ -41,8 +41,8 @@ export async function ensureUserProfile(user: User): Promise<void> {
   localStorage.removeItem(pendingProfileKey(user.uid));
 }
 
-export async function getSellerProfile(uid: string): Promise<{ role?: string } | null> {
+export async function getSellerProfile(uid: string): Promise<{ role?: string; sellerVerification?: string; status?: string } | null> {
   if (!db) return null;
   const snapshot = await getDoc(doc(db, "users", uid));
-  return snapshot.exists() ? snapshot.data() as { role?: string } : null;
+  return snapshot.exists() ? snapshot.data() as { role?: string; sellerVerification?: string; status?: string } : null;
 }
