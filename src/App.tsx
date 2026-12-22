@@ -5,6 +5,7 @@ import { firebaseConfigured, auth } from "./lib/firebase";
 import { ensureUserProfile } from "./lib/profiles";
 import { submitSellerVerification } from "./lib/sellerVerification";
 import { getSellerProfile } from "./lib/profiles";
+import { createProductListing } from "./lib/listings";
 import { marketplaceCategories } from "./data/categories";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, onAuthStateChanged, signOut, type User } from "firebase/auth";
 
@@ -25,6 +26,18 @@ function App() {
   const [authBusy, setAuthBusy] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [profileRole, setProfileRole] = useState<"buyer" | "seller" | null>(null);
+  const [sellerVerified, setSellerVerified] = useState(false);
+  const [listingTitle, setListingTitle] = useState("");
+  const [listingDescription, setListingDescription] = useState("");
+  const [listingCategory, setListingCategory] = useState(marketplaceCategories[0]?.id ?? "other");
+  const [listingPrice, setListingPrice] = useState("");
+  const [listingStock, setListingStock] = useState("1");
+  const [listingCondition, setListingCondition] = useState<"new" | "used" | "refurbished">("new");
+  const [listingCity, setListingCity] = useState("");
+  const [listingImages, setListingImages] = useState<FileList | null>(null);
+  const [listingMessage, setListingMessage] = useState("");
+  const [listingError, setListingError] = useState("");
+  const [listingBusy, setListingBusy] = useState(false);
   const [businessName, setBusinessName] = useState("");
   const [businessPhone, setBusinessPhone] = useState("");
   const [businessType, setBusinessType] = useState("");
@@ -39,12 +52,28 @@ function App() {
 
   useEffect(() => {
     if (!auth) return;
-    return onAuthStateChanged(auth, (nextUser) => { setUser(nextUser); setProfileRole(null); if (nextUser?.emailVerified) getSellerProfile(nextUser.uid).then(profile => setProfileRole(profile?.role === "seller" ? "seller" : "buyer")).catch(() => setProfileRole(null)); });
+    return onAuthStateChanged(auth, (nextUser) => { setUser(nextUser); setProfileRole(null); if (nextUser?.emailVerified) getSellerProfile(nextUser.uid).then(profile => { setProfileRole(profile?.role === "seller" ? "seller" : "buyer"); setSellerVerified(profile?.sellerVerification === "verified"); }).catch(() => { setProfileRole(null); setSellerVerified(false); }); });
   }, []);
 
   const scrollTo = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
     setMenuOpen(false);
+  };
+
+  const submitListing = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault(); if (!user) return;
+    setListingError(""); setListingMessage(""); setListingBusy(true);
+    try {
+      const amount = Math.round(Number(listingPrice) * 100);
+      if (!Number.isSafeInteger(amount) || amount < 1) throw new Error("Enter a valid price greater than zero.");
+      const files = listingImages ? Array.from(listingImages) : [];
+      if (files.length < 1 || files.length > 5) throw new Error("Choose between 1 and 5 product images.");
+      await createProductListing(user.uid, { title: listingTitle, description: listingDescription, categoryId: listingCategory, priceAmountMinor: amount, inventoryCount: Number(listingStock), condition: listingCondition, city: listingCity, images: files });
+      setListingMessage("Your product has been submitted for review. It will not appear publicly until approved.");
+      setListingTitle(""); setListingDescription(""); setListingPrice(""); setListingStock("1"); setListingCity(""); setListingImages(null);
+      const input = document.getElementById("listing-images") as HTMLInputElement | null; if (input) input.value = "";
+    } catch (error) { setListingError(error instanceof Error ? error.message : "Could not submit product."); }
+    finally { setListingBusy(false); }
   };
 
   const submitVerification = async (event: FormEvent<HTMLFormElement>) => {
@@ -164,7 +193,7 @@ function App() {
 
       <section className="account-section" id="account">
         <div className="account-intro"><div className="eyebrow">{user ? "ACCOUNT SESSION" : "YOUR NEXT MOVE"}</div><h2>{user ? "Welcome back." : "Ready to make"}<br/><em>{user ? "You're signed in." : "something happen?"}</em></h2><p>{user ? user.email : "Create your SUNNET account to get ready for marketplace access."}</p></div>
-        {user ? <div className="auth-card auth-success"><ShieldCheck size={30}/><h3>Email verified</h3><p>Your authenticated session is active. {profileRole === "seller" ? "Complete seller verification before your seller tools are enabled." : "Your buyer account is ready for marketplace features."}</p>{profileRole === "seller" && <form className="auth-form" onSubmit={submitVerification}><label>Business or store name<input required minLength={2} value={businessName} onChange={e=>setBusinessName(e.target.value)} placeholder="Your business name"/></label><label>Contact phone<input required type="tel" value={businessPhone} onChange={e=>setBusinessPhone(e.target.value)} placeholder="e.g. 08012345678"/></label><label>Business type<input required value={businessType} onChange={e=>setBusinessType(e.target.value)} placeholder="e.g. Fashion, electronics, groceries"/></label>{verificationMessage && <div className="auth-message">{verificationMessage}</div>}{verificationError && <div className="auth-error" role="alert">{verificationError}</div>}<button className="button auth-submit" type="submit" disabled={verificationBusy}>{verificationBusy ? "Submitting…" : "Request seller verification"} <ArrowRight size={16}/></button></form>}<button className="button" onClick={() => auth && signOut(auth)}>Sign out <LogOut size={16}/></button></div> :
+        {user ? <div className="auth-card auth-success"><ShieldCheck size={30}/><h3>Email verified</h3><p>Your authenticated session is active. {profileRole === "seller" ? "Complete seller verification before your seller tools are enabled." : "Your buyer account is ready for marketplace features."}</p>{profileRole === "seller" && <form className="auth-form" onSubmit={submitVerification}><label>Business or store name<input required minLength={2} value={businessName} onChange={e=>setBusinessName(e.target.value)} placeholder="Your business name"/></label><label>Contact phone<input required type="tel" value={businessPhone} onChange={e=>setBusinessPhone(e.target.value)} placeholder="e.g. 08012345678"/></label><label>Business type<input required value={businessType} onChange={e=>setBusinessType(e.target.value)} placeholder="e.g. Fashion, electronics, groceries"/></label>{verificationMessage && <div className="auth-message">{verificationMessage}</div>}{verificationError && <div className="auth-error" role="alert">{verificationError}</div>}<button className="button auth-submit" type="submit" disabled={verificationBusy}>{verificationBusy ? "Submitting…" : "Request seller verification"} <ArrowRight size={16}/></button></form>}{profileRole === "seller" && <div className="seller-listing-panel"><h3>List a product</h3><p className="auth-footnote">{sellerVerified ? "Your seller account is verified. Submit products for marketplace review." : "Product publishing is locked until your seller account is verified."}</p>{listingMessage && <div className="auth-message">{listingMessage}</div>}{listingError && <div className="auth-error" role="alert">{listingError}</div>}<form className="auth-form" onSubmit={submitListing}><label>Product title<input required minLength={3} maxLength={100} value={listingTitle} onChange={e=>setListingTitle(e.target.value)} placeholder="What are you selling?"/></label><label>Description<textarea required minLength={15} maxLength={3000} rows={4} value={listingDescription} onChange={e=>setListingDescription(e.target.value)} placeholder="Describe the product and its important details."/></label><label>Category<select value={listingCategory} onChange={e=>setListingCategory(e.target.value)}>{marketplaceCategories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</select></label><label>Price (₦)<input required type="number" min="1" step="0.01" value={listingPrice} onChange={e=>setListingPrice(e.target.value)} placeholder="e.g. 25000"/></label><label>Available quantity<input required type="number" min="1" max="100000" step="1" value={listingStock} onChange={e=>setListingStock(e.target.value)}/></label><label>Condition<select value={listingCondition} onChange={e=>setListingCondition(e.target.value as "new" | "used" | "refurbished")}><option value="new">New</option><option value="used">Used</option><option value="refurbished">Refurbished</option></select></label><label>City<input required value={listingCity} onChange={e=>setListingCity(e.target.value)} placeholder="e.g. Ikeja, Lagos"/></label><label>Product images (1–5)<input id="listing-images" type="file" accept="image/jpeg,image/png,image/webp" multiple required onChange={e=>setListingImages(e.target.files)}/><small className="auth-footnote">JPEG, PNG or WebP. Maximum 5 MB each.</small></label><button className="button auth-submit" type="submit" disabled={!sellerVerified || listingBusy}>{listingBusy ? "Submitting…" : "Submit product for review"} <ArrowRight size={16}/></button></form></div>}<button className="button" onClick={() => auth && signOut(auth)}>Sign out <LogOut size={16}/></button></div> :
         <div className="auth-card">
           <div className="auth-tabs"><button className={authMode==="register"?"active":""} onClick={()=>{setAuthMode("register");setAuthError("");setAuthMessage("")}}>Create account</button><button className={authMode==="login"?"active":""} onClick={()=>{setAuthMode("login");setAuthError("");setAuthMessage("")}}>Log in</button></div>
           {!firebaseConfigured && <div className="setup-note"><b>Foundation mode</b><span>Firebase config is not set. Connect the project's web app credentials to enable account actions.</span></div>}
