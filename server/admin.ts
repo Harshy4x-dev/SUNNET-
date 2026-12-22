@@ -9,10 +9,10 @@ function adminServices() {
   if (!initialized) {
     const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
     if (!raw) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not configured.");
-    let serviceAccount: Record<string, unknown>;
-    try { serviceAccount = JSON.parse(raw); }
+    let serviceAccount: { projectId?: string; clientEmail?: string; privateKey?: string };
+    try { serviceAccount = JSON.parse(raw) as { projectId?: string; clientEmail?: string; privateKey?: string }; }
     catch { throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON must contain valid JSON."); }
-    if (!getApps().length) initializeApp({ credential: cert(serviceAccount as Parameters<typeof cert>[0]) });
+    if (!getApps().length) initializeApp({ credential: cert(serviceAccount) });
     initialized = true;
   }
   return { auth: getAuth(), db: getFirestore() };
