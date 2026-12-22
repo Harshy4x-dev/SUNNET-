@@ -5,7 +5,7 @@ import { firebaseConfigured, auth } from "./lib/firebase";
 import { marketplaceCategories } from "./data/categories";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, onAuthStateChanged, signOut, type User } from "firebase/auth";
 
-const categories = marketplaceCategories.map(({ name, description, symbol }) => [name, description, symbol] as const);;
+const categories = marketplaceCategories.map(({ name, description, symbol }) => [name, description, symbol] as const);
 
 function App() {
   const [dark, setDark] = useState(() => localStorage.getItem("sunnet-theme") !== "light");
