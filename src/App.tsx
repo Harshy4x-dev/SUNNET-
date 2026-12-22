@@ -27,6 +27,7 @@ function App() {
   const [shoppingBusy, setShoppingBusy] = useState(false);
   const [shoppingMessage, setShoppingMessage] = useState("");
   const [shoppingError, setShoppingError] = useState("");
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -146,6 +147,19 @@ function App() {
     catch (error) { setShoppingError(error instanceof Error ? error.message : "Could not update your cart."); }
     finally { setShoppingBusy(false); }
   };
+  const startCheckout = async () => {
+    if (!user || cartItems.length === 0) return;
+    setCheckoutBusy(true); setShoppingError(""); setShoppingMessage("");
+    try {
+      const token = await user.getIdToken();
+      const response = await fetch("/api/checkout/create", { method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" }, body: "{}" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "Checkout could not start.");
+      if (typeof data.checkoutUrl !== "string") throw new Error("Flutterwave did not return a checkout link.");
+      window.location.assign(data.checkoutUrl);
+    } catch (error) { setShoppingError(error instanceof Error ? error.message : "Checkout could not start."); setCheckoutBusy(false); }
+  };
+
   const cartSubtotal = cartItems.reduce((sum, item) => sum + item.product.price.amountMinor * item.quantity, 0);
   const buyerFee = Math.round(cartSubtotal * 0.01);
   const visibleProducts = products.filter(product => (!activeCategory || product.categoryId === activeCategory) && (!query.trim() || [product.title, product.description, product.city, product.categoryId].some(value => value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))));\n\n  const scrollTo = (id: string) => {
@@ -289,7 +303,7 @@ function App() {
         {!user ? <div className="products-empty"><ShoppingBag size={26}/><h3>Sign in to see your cart</h3><p>Your cart and wishlist stay connected to your account.</p><button className="button button-small" onClick={() => {setAuthMode("login");scrollTo("account");}}>Log in</button></div> : <>
           {shoppingError && <div className="auth-error" role="alert">{shoppingError}</div>}
           <div className="cart-layout"><div className="cart-list">{cartItems.length === 0 ? <div className="products-empty"><ShoppingBag size={26}/><h3>Your cart is empty</h3><p>Explore the marketplace and add something you like.</p><button className="button button-small" onClick={() => scrollTo("products")}>Explore products</button></div> : cartItems.map(item => <article className="cart-item" key={item.listingId}><img src={item.product.imageUrls[0] ?? ""} alt={item.product.title}/><div className="cart-item-info"><b>{item.product.title}</b><small>{item.product.city} · {new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(item.product.price.amountMinor / 100)}</small><div className="quantity-control"><button aria-label="Decrease quantity" disabled={shoppingBusy} onClick={() => changeCartQuantity(item.listingId,item.quantity-1)}><Minus size={14}/></button><span>{item.quantity}</span><button aria-label="Increase quantity" disabled={shoppingBusy} onClick={() => changeCartQuantity(item.listingId,item.quantity+1)}><Plus size={14}/></button><button aria-label="Remove item" className="remove-cart" disabled={shoppingBusy} onClick={() => changeCartQuantity(item.listingId,0)}><Trash2 size={14}/> Remove</button></div></div><strong>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(item.product.price.amountMinor * item.quantity / 100)}</strong></article>)}</div>
-            <aside className="cart-summary"><h3>Order summary</h3><div><span>Subtotal</span><b>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(cartSubtotal / 100)}</b></div><div><span>Buyer service fee (1%)</span><b>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(buyerFee / 100)}</b></div><div className="cart-total"><span>Estimated total</span><b>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format((cartSubtotal+buyerFee) / 100)}</b></div><p>Delivery charges, final stock and seller availability are confirmed at checkout.</p><button className="button" disabled>Checkout — coming next</button></aside>
+            <aside className="cart-summary"><h3>Order summary</h3><div><span>Subtotal</span><b>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(cartSubtotal / 100)}</b></div><div><span>Buyer service fee (1%)</span><b>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(buyerFee / 100)}</b></div><div className="cart-total"><span>Estimated total</span><b>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format((cartSubtotal+buyerFee) / 100)}</b></div><p>Delivery charges, final stock and seller availability are confirmed at checkout.</p><button className="button" onClick={startCheckout} disabled={checkoutBusy || cartItems.length === 0}>{checkoutBusy ? "Preparing secure checkout…" : "Continue to Flutterwave"}</button></aside>
           </div>
           <div className="wishlist-panel"><h3><Heart size={18}/> Your wishlist · {wishlistIds.length}</h3>{wishlistIds.length === 0 ? <p className="auth-footnote">Tap the heart on a product to save it here.</p> : <div className="wishlist-chips">{wishlistIds.map(id => { const product = products.find(item => item.id === id); return <button key={id} onClick={() => scrollTo("products")}>{product?.title ?? "Saved product"} <span>View</span></button>; })}</div>}</div>
         </>}
