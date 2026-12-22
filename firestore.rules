@@ -1,7 +1,40 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Default deny. Add narrowly scoped, role-aware rules before enabling features.
+    function signedIn() {
+      return request.auth != null;
+    }
+    function verifiedUser() {
+      return signedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Users can read their own profile. New profiles are self-created only
+    // after email verification; privileged roles and verification states
+    // cannot be self-assigned.
+    match /users/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      allow create: if verifiedUser()
+        && request.auth.uid == uid
+        && request.resource.data.uid == uid
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role in ['buyer', 'seller']
+        && request.resource.data.status == 'active'
+        && request.resource.data.sellerVerification == 'unverified'
+        && request.resource.data.emailVerified == true
+        && request.resource.data.countryCode == 'NG'
+        && request.resource.data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'role', 'status', 'emailVerified',
+          'countryCode', 'sellerVerification', 'createdAt', 'updatedAt'
+        ]);
+      allow update: if verifiedUser()
+        && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['displayName', 'phoneNumber', 'defaultAddress', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // All marketplace collections remain closed until their dedicated,
+    // tested authorization rules are implemented.
     match /{document=**} {
       allow read, write: if false;
     }
