@@ -45,3 +45,6 @@ Before enabling moderation in a Vercel deployment:
 The signed-in account matching `SUNNET_ADMIN_UID` can open the moderation queue in the account area. The API verifies the Firebase ID token on every request and uses the Admin SDK to approve/reject seller applications and product listings. Other signed-in accounts cannot use these endpoints.
 
 The admin queue is available at `/api/admin/queue`; moderation actions are sent to `/api/admin/moderate`. These endpoints require the server environment variables above and are not active until configured.
+
+## Vercel Git deployment
+The `main` branch of `Harshy4x-dev/SUNNET-` is connected to the `sunnet-rebuild` Vercel project. New commits pushed to `main` should automatically start a production deployment through Vercel's Git integration.
