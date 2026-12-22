@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { FieldValue } from "firebase-admin/firestore";
-import { methodNotAllowed, requireSunnetAdmin } from "./_lib";
+import { methodNotAllowed, requireSunnetAdmin } from "../../server/admin";
 
 type Decision = "approve" | "reject";
 type Target = "seller" | "listing";
