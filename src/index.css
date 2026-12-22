@@ -19,3 +19,33 @@
 .moderation-actions button:first-child{background:var(--accent,#f4a340);border-color:var(--accent,#f4a340);color:#171717}
 .moderation-actions button:disabled{opacity:.5;cursor:not-allowed}
 @media(max-width:600px){.admin-moderation{padding:16px}.admin-heading{flex-direction:column}.moderation-item{align-items:flex-start;flex-direction:column}.moderation-actions{width:100%}.moderation-actions button{flex:1}}
+
+
+/* Public SUNNET product discovery */
+.product-tools{display:flex;align-items:end;gap:16px}
+.product-filter-label{display:grid;gap:7px;color:var(--muted);font:9px "JetBrains Mono";letter-spacing:.1em}
+.product-filter-label select{min-width:170px;padding:11px 13px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:12px "DM Sans"}
+.results-note{color:var(--muted);font-size:12px;margin:-18px 0 24px}
+.product-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.product-card{min-width:0;overflow:hidden;border:1px solid var(--line);border-radius:17px;background:var(--card);transition:transform .2s,border-color .2s}
+.product-card:hover{transform:translateY(-4px);border-color:#f9a00888}
+.product-image{height:210px;position:relative;display:grid;place-items:center;overflow:hidden;background:var(--soft)}
+.product-image img{width:100%;height:100%;object-fit:cover;display:block}
+.product-image-placeholder{color:var(--muted);opacity:.6}
+.product-condition{position:absolute;left:12px;top:12px;padding:6px 9px;border:1px solid #ffffff30;border-radius:30px;background:#071226c9;color:#fff;text-transform:capitalize;font:9px "JetBrains Mono"}
+.product-card-body{padding:16px}
+.product-category{color:var(--orange);font:9px "JetBrains Mono";letter-spacing:.1em;text-transform:uppercase}
+.product-card h3{font:600 16px "Space Grotesk";margin:9px 0 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.product-description{min-height:36px;color:var(--muted);font-size:11px;line-height:1.6;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:0 0 15px}
+.product-card-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.product-card-bottom strong{font:700 16px "Space Grotesk";color:var(--ink)}
+.product-card-bottom span,.product-stock{color:var(--muted);font-size:10px}
+.product-card-bottom span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.product-stock{display:block;margin-top:8px}
+.products-empty{min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:30px;border:1px dashed var(--line);border-radius:18px;text-align:center;color:var(--muted)}
+.products-empty h3{margin:5px 0 0;color:var(--ink);font:600 19px "Space Grotesk"}
+.products-empty p{max-width:440px;margin:0;font-size:12px;line-height:1.7}
+.marketplace-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:25px;color:var(--muted);font-size:10px}
+.marketplace-foot .text-link{border:0;background:none;cursor:pointer}
+@media(max-width:1000px){.product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.product-image{height:155px}.product-card-body{padding:12px}.product-card h3{font-size:14px}.product-card-bottom{align-items:flex-start;flex-direction:column;gap:4px}.product-tools{width:100%;justify-content:space-between;flex-wrap:wrap}.product-filter-label{flex:1}.product-filter-label select{width:100%;min-width:0}.marketplace-foot{align-items:flex-start;flex-direction:column}}
