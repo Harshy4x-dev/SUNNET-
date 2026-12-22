@@ -66,3 +66,42 @@ export async function getActiveListings(options: {
     .filter((listing) => !term || [listing.title, listing.description, listing.city, listing.categoryId]
       .some((value) => value.toLocaleLowerCase().includes(term)));
 }
+
+import { addDoc, doc, getDoc, serverTimestamp } from "firebase/firestore";
+import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
+import { storage } from "./firebase";
+import { marketplaceCategories } from "../data/categories";
+
+export interface CreateListingInput {
+  title: string; description: string; categoryId: string; priceAmountMinor: number;
+  inventoryCount: number; condition: "new" | "used" | "refurbished"; city: string; images: File[];
+}
+
+export async function createProductListing(uid: string, input: CreateListingInput): Promise<string> {
+  if (!db || !storage) throw new Error("SUNNET database and storage are not connected.");
+  const seller = await getDoc(doc(db, "users", uid));
+  if (!seller.exists() || seller.data().role !== "seller" || seller.data().sellerVerification !== "verified" || seller.data().status !== "active") {
+    throw new Error("Only verified seller accounts can submit product listings.");
+  }
+  if (!marketplaceCategories.some(category => category.id === input.categoryId)) throw new Error("Choose a valid category.");
+  if (!Number.isSafeInteger(input.priceAmountMinor) || input.priceAmountMinor < 1) throw new Error("Enter a valid product price.");
+  if (!Number.isSafeInteger(input.inventoryCount) || input.inventoryCount < 1) throw new Error("Enter a valid stock quantity.");
+  if (input.images.length < 1 || input.images.length > 5) throw new Error("Upload between 1 and 5 product images.");
+
+  const imageUrls: string[] = [];
+  for (const file of input.images) {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("Only JPEG, PNG and WebP images are allowed.");
+    if (file.size > 5 * 1024 * 1024) throw new Error("Each image must be 5 MB or smaller.");
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
+    const imageRef = ref(storage, `listing-images/${uid}/${crypto.randomUUID()}-${safeName}`);
+    await uploadBytes(imageRef, file, { contentType: file.type });
+    imageUrls.push(await getDownloadURL(imageRef));
+  }
+  const created = await addDoc(collection(db, collections.listings), {
+    sellerUid: uid, title: input.title.trim(), description: input.description.trim(), categoryId: input.categoryId,
+    price: { amountMinor: input.priceAmountMinor, currency: "NGN" }, inventoryCount: input.inventoryCount,
+    condition: input.condition, imageUrls, status: "pending_review", countryCode: "NG", city: input.city.trim(),
+    createdAt: serverTimestamp(), updatedAt: serverTimestamp()
+  });
+  return created.id;
+}
