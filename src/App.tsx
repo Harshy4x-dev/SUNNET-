@@ -61,6 +61,14 @@ function App() {
   }, [dark]);
 
   useEffect(() => {
+    let mounted = true;
+    getActiveListings().then(items => { if (mounted) setProducts(items); })
+      .catch(() => { if (mounted) setProductsError("Products could not be loaded right now. Please try again."); })
+      .finally(() => { if (mounted) setProductsBusy(false); });
+    return () => { mounted = false; };
+  }, []);
+
+  useEffect(() => {
     if (!auth) return;
     return onAuthStateChanged(auth, (nextUser) => { setUser(nextUser); setProfileRole(null); setIsSunnetAdmin(false); if (nextUser?.emailVerified) { loadAdminQueue(nextUser); getSellerProfile(nextUser.uid).then(profile => { setProfileRole(profile?.role === "seller" ? "seller" : "buyer"); setSellerVerified(profile?.sellerVerification === "verified"); }).catch(() => { setProfileRole(null); setSellerVerified(false); }); } });
   }, []);
