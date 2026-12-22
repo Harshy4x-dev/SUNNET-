@@ -38,6 +38,23 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['sellerUid', 'title', 'description', 'categoryId', 'price', 'inventoryCount', 'condition', 'imageUrls', 'status', 'countryCode', 'city', 'createdAt', 'updatedAt']);
       allow update, delete: if false;
     }
+    match /carts/{uid}/items/{listingId} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if verifiedUser() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['listingId', 'quantity', 'updatedAt'])
+        && request.resource.data.listingId == listingId
+        && request.resource.data.quantity is int && request.resource.data.quantity >= 1 && request.resource.data.quantity <= 99
+        && exists(/databases/$(database)/documents/listings/$(listingId))
+        && get(/databases/$(database)/documents/listings/$(listingId)).data.status == 'active';
+    }
+    match /wishlists/{uid}/items/{listingId} {
+      allow read, delete: if signedIn() && request.auth.uid == uid;
+      allow create, update: if verifiedUser() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['listingId', 'createdAt'])
+        && request.resource.data.listingId == listingId
+        && exists(/databases/$(database)/documents/listings/$(listingId))
+        && get(/databases/$(database)/documents/listings/$(listingId)).data.status == 'active';
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }
