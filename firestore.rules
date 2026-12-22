@@ -55,6 +55,14 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/listings/$(listingId))
         && get(/databases/$(database)/documents/listings/$(listingId)).data.status == 'active';
     }
+    match /checkoutSessions/{sessionId} {
+      allow read: if signedIn() && resource.data.buyerUid == request.auth.uid;
+      allow write: if false;
+    }
+    match /orders/{orderId} {
+      allow read: if signedIn() && (resource.data.buyerUid == request.auth.uid || resource.data.sellerUid == request.auth.uid);
+      allow write: if false;
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }
