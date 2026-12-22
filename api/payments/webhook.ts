@@ -22,6 +22,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json({ received: true, verified: false });
     }
     const { db } = adminServices();
+    if (txRef.startsWith("WALLET-")) {
+      const depositRef = db.collection("walletDeposits").doc(txRef);
+      await db.runTransaction(async transaction => {
+        const deposit = await transaction.get(depositRef);
+        if (!deposit.exists) throw new Error("Wallet deposit not found.");
+        const depositData = deposit.data()!;
+        if (depositData.status === "successful") return;
+        if (Math.abs(Number(verified.data?.amount ?? 0) - Number(depositData.amountMinor) / 100) > 0.001) throw new Error("Verified deposit amount does not match.");
+        const walletRef = db.collection("wallets").doc(String(depositData.uid));
+        const wallet = await transaction.get(walletRef);
+        const balance = Number(wallet.data()?.balanceMinor ?? 0);
+        const available = Number(wallet.data()?.availableMinor ?? balance);
+        transaction.set(walletRef, { uid: depositData.uid, currency: "NGN", balanceMinor: balance + Number(depositData.amountMinor), availableMinor: available + Number(depositData.amountMinor), reservedMinor: Number(wallet.data()?.reservedMinor ?? 0), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+        transaction.create(db.collection("walletTransactions").doc(txRef), { uid: depositData.uid, type: "deposit", amountMinor: Number(depositData.amountMinor), currency: "NGN", status: "successful", reference: txRef, createdAt: FieldValue.serverTimestamp() });
+        transaction.update(depositRef, { status: "successful", flutterwaveTransactionId: String(transactionId), verifiedAt: FieldValue.serverTimestamp() });
+      });
+      return res.status(200).json({ received: true, verified: true, walletDeposit: true });
+    }
     const sessionRef = db.collection("checkoutSessions").doc(txRef);
     await db.runTransaction(async transaction => {
       const session = await transaction.get(sessionRef);
@@ -33,7 +51,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const orderRefs = (data.items as Array<{ orderId: string; listingId: string; quantity: number }>).map(item => ({
         item, orderRef: db.collection("orders").doc(item.orderId), listingRef: db.collection("listings").doc(item.listingId)
       }));
-      const snapshots = await Promise.all(orderRefs.flatMap(entry => [transaction.get(entry.orderRef), transaction.get(entry.listingRef)]));
+      const sellerUids = [...new Set((data.items as Array<{ sellerUid?: string }>).map(item => String(item.sellerUid ?? "")).filter(Boolean))];
+      const sellerWalletRefs = sellerUids.map(uid => db.collection("wallets").doc(uid));
+      const snapshots = await Promise.all([...orderRefs.flatMap(entry => [transaction.get(entry.orderRef), transaction.get(entry.listingRef)]), ...sellerWalletRefs.map(ref => transaction.get(ref))]);
       for (let index = 0; index < orderRefs.length; index++) {
         const orderSnapshot = snapshots[index * 2], listingSnapshot = snapshots[index * 2 + 1];
         const { item, orderRef, listingRef } = orderRefs[index];
@@ -43,6 +63,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const remaining = Number(listingData.inventoryCount) - item.quantity;
         transaction.update(listingRef, { inventoryCount: remaining, status: remaining === 0 ? "sold" : "active", updatedAt: FieldValue.serverTimestamp() });
         transaction.update(orderRef, { status: "paid", paymentStatus: "successful", paidAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
+      }
+      for (let index = 0; index < sellerUids.length; index++) {
+        const uid = sellerUids[index];
+        const walletRef = sellerWalletRefs[index];
+        const walletSnapshot = snapshots[orderRefs.length * 2 + index];
+        const earnings = (data.items as Array<{ sellerUid?: string; subtotalMinor?: number; sellerCommissionMinor?: number }>).filter(item => item.sellerUid === uid).reduce((sum, item) => sum + Number(item.subtotalMinor ?? 0) - Number(item.sellerCommissionMinor ?? 0), 0);
+        if (earnings > 0) {
+          const balance = Number(walletSnapshot.data()?.balanceMinor ?? 0);
+          const available = Number(walletSnapshot.data()?.availableMinor ?? balance);
+          transaction.set(walletRef, { uid, currency: "NGN", balanceMinor: balance + earnings, availableMinor: available + earnings, reservedMinor: Number(walletSnapshot.data()?.reservedMinor ?? 0), updatedAt: FieldValue.serverTimestamp() }, { merge: true });
+          transaction.create(db.collection("walletTransactions").doc(`SALE-${txRef}-${uid}`), { uid, type: "sale_earning", amountMinor: earnings, currency: "NGN", status: "successful", reference: txRef, createdAt: FieldValue.serverTimestamp() });
+        }
       }
       transaction.update(sessionRef, { status: "paid", flutterwaveTransactionId: String(transactionId), paidAt: FieldValue.serverTimestamp() });
       for (const item of data.items as Array<{ listingId: string }>) {
