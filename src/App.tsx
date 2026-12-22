@@ -162,7 +162,9 @@ function App() {
 
   const cartSubtotal = cartItems.reduce((sum, item) => sum + item.product.price.amountMinor * item.quantity, 0);
   const buyerFee = Math.round(cartSubtotal * 0.01);
-  const visibleProducts = products.filter(product => (!activeCategory || product.categoryId === activeCategory) && (!query.trim() || [product.title, product.description, product.city, product.categoryId].some(value => value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))));\n\n  const scrollTo = (id: string) => {
+  const visibleProducts = products.filter(product => (!activeCategory || product.categoryId === activeCategory) && (!query.trim() || [product.title, product.description, product.city, product.categoryId].some(value => value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))));
+
+  const scrollTo = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
     setMenuOpen(false);
   };
@@ -231,7 +233,7 @@ function App() {
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : "Authentication failed. Please try again.";
-      setAuthError(message.replace("Firebase: ", "").replace(/\\s*\\(auth\\/[^)]+\\)\\.?/g, ""));
+      setAuthError(message.replace("Firebase: ", "").replace(/\s*\(auth\/[^)]+\)\.?/g, ""));
     } finally {
       setAuthBusy(false);
     }
