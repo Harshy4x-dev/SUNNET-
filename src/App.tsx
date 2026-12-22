@@ -3,6 +3,8 @@ import type { FormEvent } from "react";
 import { ArrowRight, Search, ShoppingBag, Store, Megaphone, Globe2, Menu, X, Sun, Moon, ShieldCheck, Truck, Sparkles, UserRound, LogOut } from "lucide-react";
 import { firebaseConfigured, auth } from "./lib/firebase";
 import { ensureUserProfile } from "./lib/profiles";
+import { submitSellerVerification } from "./lib/sellerVerification";
+import { getSellerProfile } from "./lib/profiles";
 import { marketplaceCategories } from "./data/categories";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, onAuthStateChanged, signOut, type User } from "firebase/auth";
 
@@ -22,6 +24,13 @@ function App() {
   const [authError, setAuthError] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [user, setUser] = useState<User | null>(null);
+  const [profileRole, setProfileRole] = useState<"buyer" | "seller" | null>(null);
+  const [businessName, setBusinessName] = useState("");
+  const [businessPhone, setBusinessPhone] = useState("");
+  const [businessType, setBusinessType] = useState("");
+  const [verificationMessage, setVerificationMessage] = useState("");
+  const [verificationError, setVerificationError] = useState("");
+  const [verificationBusy, setVerificationBusy] = useState(false);
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -30,12 +39,24 @@ function App() {
 
   useEffect(() => {
     if (!auth) return;
-    return onAuthStateChanged(auth, setUser);
+    return onAuthStateChanged(auth, (nextUser) => { setUser(nextUser); setProfileRole(null); if (nextUser?.emailVerified) getSellerProfile(nextUser.uid).then(profile => setProfileRole(profile?.role === "seller" ? "seller" : "buyer")).catch(() => setProfileRole(null)); });
   }, []);
 
   const scrollTo = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
     setMenuOpen(false);
+  };
+
+  const submitVerification = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!user) return;
+    setVerificationError(""); setVerificationMessage(""); setVerificationBusy(true);
+    try {
+      await submitSellerVerification(user.uid, { businessName, phone: businessPhone, businessType });
+      setVerificationMessage("Your seller verification request has been submitted. SUNNET will review it before granting verified status.");
+    } catch (error) {
+      setVerificationError(error instanceof Error ? error.message : "Could not submit your request.");
+    } finally { setVerificationBusy(false); }
   };
 
   const submitAuth = async (event: FormEvent<HTMLFormElement>) => {
@@ -143,7 +164,7 @@ function App() {
 
       <section className="account-section" id="account">
         <div className="account-intro"><div className="eyebrow">{user ? "ACCOUNT SESSION" : "YOUR NEXT MOVE"}</div><h2>{user ? "Welcome back." : "Ready to make"}<br/><em>{user ? "You're signed in." : "something happen?"}</em></h2><p>{user ? user.email : "Create your SUNNET account to get ready for marketplace access."}</p></div>
-        {user ? <div className="auth-card auth-success"><ShieldCheck size={30}/><h3>Email verified</h3><p>Your authenticated session is active. Buyer and seller dashboard features are under development.</p><button className="button" onClick={() => auth && signOut(auth)}>Sign out <LogOut size={16}/></button></div> :
+        {user ? <div className="auth-card auth-success"><ShieldCheck size={30}/><h3>Email verified</h3><p>Your authenticated session is active. {profileRole === "seller" ? "Complete seller verification before your seller tools are enabled." : "Your buyer account is ready for marketplace features."}</p>{profileRole === "seller" && <form className="auth-form" onSubmit={submitVerification}><label>Business or store name<input required minLength={2} value={businessName} onChange={e=>setBusinessName(e.target.value)} placeholder="Your business name"/></label><label>Contact phone<input required type="tel" value={businessPhone} onChange={e=>setBusinessPhone(e.target.value)} placeholder="e.g. 08012345678"/></label><label>Business type<input required value={businessType} onChange={e=>setBusinessType(e.target.value)} placeholder="e.g. Fashion, electronics, groceries"/></label>{verificationMessage && <div className="auth-message">{verificationMessage}</div>}{verificationError && <div className="auth-error" role="alert">{verificationError}</div>}<button className="button auth-submit" type="submit" disabled={verificationBusy}>{verificationBusy ? "Submitting…" : "Request seller verification"} <ArrowRight size={16}/></button></form>}<button className="button" onClick={() => auth && signOut(auth)}>Sign out <LogOut size={16}/></button></div> :
         <div className="auth-card">
           <div className="auth-tabs"><button className={authMode==="register"?"active":""} onClick={()=>{setAuthMode("register");setAuthError("");setAuthMessage("")}}>Create account</button><button className={authMode==="login"?"active":""} onClick={()=>{setAuthMode("login");setAuthError("");setAuthMessage("")}}>Log in</button></div>
           {!firebaseConfigured && <div className="setup-note"><b>Foundation mode</b><span>Firebase config is not set. Connect the project's web app credentials to enable account actions.</span></div>}
