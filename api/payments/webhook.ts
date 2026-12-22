@@ -45,7 +45,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         transaction.update(orderRef, { status: "paid", paymentStatus: "successful", paidAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp() });
       }
       transaction.update(sessionRef, { status: "paid", flutterwaveTransactionId: String(transactionId), paidAt: FieldValue.serverTimestamp() });
-      transaction.delete(db.collection("carts").doc(String(data.buyerUid)).collection("items").doc("__checkout_placeholder__"));
+      for (const item of data.items as Array<{ listingId: string }>) {
+        transaction.delete(db.collection("carts").doc(String(data.buyerUid)).collection("items").doc(item.listingId));
+      }
     });
     return res.status(200).json({ received: true, verified: true });
   } catch (error) {
