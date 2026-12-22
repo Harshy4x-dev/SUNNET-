@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowRight, Search, ShoppingBag, Store, Megaphone, Globe2, Menu, X, Sun, Moon, ShieldCheck, Truck, Sparkles, UserRound, LogOut } from "lucide-react";
+import { ArrowRight, Search, ShoppingBag, Heart, Plus, Minus, Trash2, Store, Megaphone, Globe2, Menu, X, Sun, Moon, ShieldCheck, Truck, Sparkles, UserRound, LogOut } from "lucide-react";
 import { firebaseConfigured, auth } from "./lib/firebase";
 import { ensureUserProfile } from "./lib/profiles";
 import { submitSellerVerification } from "./lib/sellerVerification";
 import { getSellerProfile } from "./lib/profiles";
 import { createProductListing, getActiveListings } from "./lib/listings";
+import { addToCart, getCartItems, removeFromCart, setCartQuantity, type CartItem } from "./lib/cart";
+import { getWishlistIds, toggleWishlist } from "./lib/wishlist";
 import type { ProductListing } from "./types/marketplace";
 import { marketplaceCategories } from "./data/categories";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, onAuthStateChanged, signOut, type User } from "firebase/auth";
@@ -20,6 +22,11 @@ function App() {
   const [products, setProducts] = useState<ProductListing[]>([]);
   const [productsBusy, setProductsBusy] = useState(true);
   const [productsError, setProductsError] = useState("");
+  const [cartItems, setCartItems] = useState<CartItem[]>([]);
+  const [wishlistIds, setWishlistIds] = useState<string[]>([]);
+  const [shoppingBusy, setShoppingBusy] = useState(false);
+  const [shoppingMessage, setShoppingMessage] = useState("");
+  const [shoppingError, setShoppingError] = useState("");
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -105,6 +112,42 @@ function App() {
     finally { setAdminBusy(false); }
   };
 
+  useEffect(() => {
+    if (!user?.emailVerified) { setCartItems([]); setWishlistIds([]); return; }
+    let active = true;
+    Promise.all([getCartItems(user.uid), getWishlistIds(user.uid)]).then(([cart, wishlist]) => {
+      if (active) { setCartItems(cart); setWishlistIds(wishlist); }
+    }).catch(() => { if (active) setShoppingError("Your saved shopping data could not be loaded."); });
+    return () => { active = false; };
+  }, [user?.uid, user?.emailVerified]);
+
+  const refreshShoppingData = async (uid: string) => {
+    const [cart, wishlist] = await Promise.all([getCartItems(uid), getWishlistIds(uid)]);
+    setCartItems(cart); setWishlistIds(wishlist);
+  };
+  const addProduct = async (listingId: string) => {
+    if (!user) { setAuthMode("login"); setShoppingMessage("Log in or create an account to add products to your cart."); scrollTo("account"); return; }
+    setShoppingBusy(true); setShoppingError(""); setShoppingMessage("");
+    try { await addToCart(user.uid, listingId); await refreshShoppingData(user.uid); setShoppingMessage("Added to your cart."); }
+    catch (error) { setShoppingError(error instanceof Error ? error.message : "Could not add this product."); }
+    finally { setShoppingBusy(false); }
+  };
+  const saveProduct = async (listingId: string) => {
+    if (!user) { setAuthMode("login"); setShoppingMessage("Log in or create an account to save products."); scrollTo("account"); return; }
+    setShoppingBusy(true); setShoppingError(""); setShoppingMessage("");
+    try { await toggleWishlist(user.uid, listingId, wishlistIds.includes(listingId)); await refreshShoppingData(user.uid); }
+    catch (error) { setShoppingError(error instanceof Error ? error.message : "Could not update your wishlist."); }
+    finally { setShoppingBusy(false); }
+  };
+  const changeCartQuantity = async (listingId: string, quantity: number) => {
+    if (!user) return;
+    setShoppingBusy(true); setShoppingError("");
+    try { if (quantity < 1) await removeFromCart(user.uid, listingId); else await setCartQuantity(user.uid, listingId, quantity); await refreshShoppingData(user.uid); }
+    catch (error) { setShoppingError(error instanceof Error ? error.message : "Could not update your cart."); }
+    finally { setShoppingBusy(false); }
+  };
+  const cartSubtotal = cartItems.reduce((sum, item) => sum + item.product.price.amountMinor * item.quantity, 0);
+  const buyerFee = Math.round(cartSubtotal * 0.01);
   const visibleProducts = products.filter(product => (!activeCategory || product.categoryId === activeCategory) && (!query.trim() || [product.title, product.description, product.city, product.categoryId].some(value => value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))));\n\n  const scrollTo = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
     setMenuOpen(false);
@@ -186,6 +229,7 @@ function App() {
         <a className="brand" href="#" aria-label="SUNNET home"><span className="brand-mark" aria-hidden="true"><span/></span><span>SUNNET</span></a>
         <nav className={menuOpen ? "nav nav-open" : "nav"}>
           <button onClick={() => scrollTo("products")}>Explore</button>
+          <button onClick={() => scrollTo("cart")}>Cart {cartItems.reduce((sum,item)=>sum+item.quantity,0) > 0 ? `(${cartItems.reduce((sum,item)=>sum+item.quantity,0)})` : ""}</button>
           <button onClick={() => scrollTo("how")}>How it works</button>
           <button onClick={() => scrollTo("business")}>For business</button>
           <button onClick={() => scrollTo("story")}>Our story</button>
@@ -235,8 +279,20 @@ function App() {
         {query.trim() && <p className="results-note">Showing matches for “{query.trim()}”</p>}
         {productsError && <div className="auth-error" role="alert">{productsError}</div>}
         {productsBusy ? <div className="products-empty">Loading marketplace listings…</div> : visibleProducts.length === 0 ? <div className="products-empty"><ShoppingBag size={28}/><h3>{products.length ? "No products match those filters." : "The marketplace is getting ready."}</h3><p>{products.length ? "Try another search or clear your category filter." : "New products will appear here after seller verification and review."}</p><button className="button button-small" onClick={() => {setActiveCategory("");setQuery("");}}>Explore all products</button></div> :
-          <div className="product-grid">{visibleProducts.map(product => <article className="product-card" key={product.id}><div className="product-image">{product.imageUrls[0] ? <img src={product.imageUrls[0]} alt={product.title} loading="lazy"/> : <div className="product-image-placeholder"><ShoppingBag size={30}/></div>}<span className="product-condition">{product.condition}</span></div><div className="product-card-body"><span className="product-category">{marketplaceCategories.find(category => category.id === product.categoryId)?.name ?? "Marketplace"}</span><h3>{product.title}</h3><p className="product-description">{product.description}</p><div className="product-card-bottom"><strong>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(product.price.amountMinor / 100)}</strong><span>{product.city}</span></div><small className="product-stock">{product.inventoryCount} available</small></div></article>)}</div>}
+          <div className="product-grid">{visibleProducts.map(product => <article className="product-card" key={product.id}><div className="product-image">{product.imageUrls[0] ? <img src={product.imageUrls[0]} alt={product.title} loading="lazy"/> : <div className="product-image-placeholder"><ShoppingBag size={30}/></div>}<span className="product-condition">{product.condition}</span><button className={wishlistIds.includes(product.id) ? "wishlist-button saved" : "wishlist-button"} aria-label={wishlistIds.includes(product.id) ? "Remove from wishlist" : "Add to wishlist"} onClick={() => saveProduct(product.id)} disabled={shoppingBusy}><Heart size={17} fill={wishlistIds.includes(product.id) ? "currentColor" : "none"}/></button></div><div className="product-card-body"><span className="product-category">{marketplaceCategories.find(category => category.id === product.categoryId)?.name ?? "Marketplace"}</span><h3>{product.title}</h3><p className="product-description">{product.description}</p><div className="product-card-bottom"><strong>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(product.price.amountMinor / 100)}</strong><span>{product.city}</span></div><small className="product-stock">{product.inventoryCount} available</small><button className="button add-cart-button" onClick={() => addProduct(product.id)} disabled={shoppingBusy || product.inventoryCount < 1}><ShoppingBag size={15}/> Add to cart</button></div></article>)}</div>}
+        {shoppingMessage && <div className="auth-message">{shoppingMessage}</div>}{shoppingError && <div className="auth-error" role="alert">{shoppingError}</div>}
         <div className="marketplace-foot"><span>Showing up to 60 recently approved products in Nigeria.</span><button className="text-link" onClick={() => getActiveListings().then(setProducts).catch(() => setProductsError("Could not refresh listings."))}>Refresh listings <ArrowRight size={15}/></button></div>
+      </section>
+
+      <section className="section cart-section" id="cart">
+        <div className="section-heading"><div><div className="eyebrow">YOUR SHOPPING</div><h2>Cart & <em>saved finds.</em></h2><p>Your cart is saved to your SUNNET account.</p></div><span className="cart-count">{cartItems.reduce((sum, item) => sum + item.quantity, 0)} items</span></div>
+        {!user ? <div className="products-empty"><ShoppingBag size={26}/><h3>Sign in to see your cart</h3><p>Your cart and wishlist stay connected to your account.</p><button className="button button-small" onClick={() => {setAuthMode("login");scrollTo("account");}}>Log in</button></div> : <>
+          {shoppingError && <div className="auth-error" role="alert">{shoppingError}</div>}
+          <div className="cart-layout"><div className="cart-list">{cartItems.length === 0 ? <div className="products-empty"><ShoppingBag size={26}/><h3>Your cart is empty</h3><p>Explore the marketplace and add something you like.</p><button className="button button-small" onClick={() => scrollTo("products")}>Explore products</button></div> : cartItems.map(item => <article className="cart-item" key={item.listingId}><img src={item.product.imageUrls[0] ?? ""} alt={item.product.title}/><div className="cart-item-info"><b>{item.product.title}</b><small>{item.product.city} · {new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(item.product.price.amountMinor / 100)}</small><div className="quantity-control"><button aria-label="Decrease quantity" disabled={shoppingBusy} onClick={() => changeCartQuantity(item.listingId,item.quantity-1)}><Minus size={14}/></button><span>{item.quantity}</span><button aria-label="Increase quantity" disabled={shoppingBusy} onClick={() => changeCartQuantity(item.listingId,item.quantity+1)}><Plus size={14}/></button><button aria-label="Remove item" className="remove-cart" disabled={shoppingBusy} onClick={() => changeCartQuantity(item.listingId,0)}><Trash2 size={14}/> Remove</button></div></div><strong>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(item.product.price.amountMinor * item.quantity / 100)}</strong></article>)}</div>
+            <aside className="cart-summary"><h3>Order summary</h3><div><span>Subtotal</span><b>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(cartSubtotal / 100)}</b></div><div><span>Buyer service fee (1%)</span><b>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(buyerFee / 100)}</b></div><div className="cart-total"><span>Estimated total</span><b>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format((cartSubtotal+buyerFee) / 100)}</b></div><p>Delivery charges, final stock and seller availability are confirmed at checkout.</p><button className="button" disabled>Checkout — coming next</button></aside>
+          </div>
+          <div className="wishlist-panel"><h3><Heart size={18}/> Your wishlist · {wishlistIds.length}</h3>{wishlistIds.length === 0 ? <p className="auth-footnote">Tap the heart on a product to save it here.</p> : <div className="wishlist-chips">{wishlistIds.map(id => { const product = products.find(item => item.id === id); return <button key={id} onClick={() => scrollTo("products")}>{product?.title ?? "Saved product"} <span>View</span></button>; })}</div>}</div>
+        </>}
       </section>
 
       <section className="how-section" id="how">
