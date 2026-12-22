@@ -2,18 +2,10 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowRight, Search, ShoppingBag, Store, Megaphone, Globe2, Menu, X, Sun, Moon, ShieldCheck, Truck, Sparkles, UserRound, LogOut } from "lucide-react";
 import { firebaseConfigured, auth } from "./lib/firebase";
+import { marketplaceCategories } from "./data/categories";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, onAuthStateChanged, signOut, type User } from "firebase/auth";
 
-const categories = [
-  ["Phones & electronics", "Devices, accessories and smart tech", "◈"],
-  ["Fashion", "Style, footwear and accessories", "✳"],
-  ["Home & living", "Furniture, decor and essentials", "⌂"],
-  ["Vehicles", "Cars, bikes and vehicle accessories", "↗"],
-  ["Computers", "Laptops, components and office tech", "▦"],
-  ["Beauty & care", "Beauty, wellness and personal care", "✧"],
-  ["Food & groceries", "Everyday essentials and fresh finds", "❋"],
-  ["Sports & outdoors", "Fitness, recreation and adventure", "◎"]
-] as const;
+const categories = marketplaceCategories.map(({ name, description, symbol }) => [name, description, symbol] as const);;
 
 function App() {
   const [dark, setDark] = useState(() => localStorage.getItem("sunnet-theme") !== "light");
