@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
-import { ArrowRight, Search, ShoppingBag, Store, Megaphone, Globe2, Menu, X, Sun, Moon, ShieldCheck, Truck, Sparkles } from "lucide-react";
-import { firebaseConfigured } from "./lib/firebase";
+import { FormEvent, useEffect, useState } from "react";
+import { ArrowRight, Search, ShoppingBag, Store, Megaphone, Globe2, Menu, X, Sun, Moon, ShieldCheck, Truck, Sparkles, UserRound, LogOut } from "lucide-react";
+import { firebaseConfigured, auth } from "./lib/firebase";
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, onAuthStateChanged, signOut, type User } from "firebase/auth";
 
 const categories = [
   ["Phones & electronics", "Devices, accessories and smart tech", "◈"],
@@ -17,21 +18,74 @@ function App() {
   const [dark, setDark] = useState(() => localStorage.getItem("sunnet-theme") !== "light");
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [authMode, setAuthMode] = useState<"login" | "register">("register");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [passwordConfirm, setPasswordConfirm] = useState("");
+  const [authMessage, setAuthMessage] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [authBusy, setAuthBusy] = useState(false);
+  const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
     localStorage.setItem("sunnet-theme", dark ? "dark" : "light");
   }, [dark]);
 
+  useEffect(() => {
+    if (!auth) return;
+    return onAuthStateChanged(auth, setUser);
+  }, []);
+
   const scrollTo = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
     setMenuOpen(false);
   };
 
+  const submitAuth = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setAuthError("");
+    setAuthMessage("");
+    if (!auth) {
+      setAuthError("Authentication is not connected yet. Firebase project configuration is required.");
+      return;
+    }
+    if (authMode === "register" && password !== passwordConfirm) {
+      setAuthError("Your passwords do not match.");
+      return;
+    }
+    setAuthBusy(true);
+    try {
+      if (authMode === "register") {
+        const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
+        await sendEmailVerification(credential.user);
+        await signOut(auth);
+        setAuthMessage("Account created. Please verify your email using the link we sent before signing in.");
+        setAuthMode("login");
+        setPassword("");
+        setPasswordConfirm("");
+      } else {
+        const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+        if (!credential.user.emailVerified) {
+          await signOut(auth);
+          setAuthError("Please verify your email first. Check your inbox and spam folder for the verification link.");
+        } else {
+          setAuthMessage("You are signed in. Account dashboard features are being built.");
+          setPassword("");
+        }
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Authentication failed. Please try again.";
+      setAuthError(message.replace("Firebase: ", "").replace(/\\s*\\(auth\\/[^)]+\\)\\.?/g, ""));
+    } finally {
+      setAuthBusy(false);
+    }
+  };
+
   return (
     <main>
       <header className="topbar">
-        <a className="brand" href="#" aria-label="SUNNET home"><span className="brand-mark">S</span><span>SUNNET</span></a>
+        <a className="brand" href="#" aria-label="SUNNET home"><span className="brand-mark" aria-hidden="true"><span/></span><span>SUNNET</span></a>
         <nav className={menuOpen ? "nav nav-open" : "nav"}>
           <button onClick={() => scrollTo("explore")}>Explore</button>
           <button onClick={() => scrollTo("how")}>How it works</button>
@@ -40,8 +94,9 @@ function App() {
         </nav>
         <div className="top-actions">
           <button className="icon-btn" aria-label="Toggle theme" onClick={() => setDark(!dark)}>{dark ? <Sun size={18}/> : <Moon size={18}/>}</button>
-          <a className="login-link" href="#account">Log in</a>
-          <a className="button button-small" href="#account">Get started <ArrowRight size={15}/></a>
+          {user ? <button className="login-link user-link" onClick={() => scrollTo("account")}><UserRound size={15}/> {user.email}</button> : <button className="login-link" onClick={() => {setAuthMode("login");scrollTo("account")}}>Log in</button>}
+          <button className="button button-small" onClick={() => {setAuthMode("register");scrollTo("account")}}>Get started <ArrowRight size={15}/></button>
+          {user && <button className="icon-btn" aria-label="Sign out" onClick={() => auth && signOut(auth)}><LogOut size={17}/></button>}
           <button className="icon-btn mobile-menu" aria-label="Toggle navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X/> : <Menu/>}</button>
         </div>
       </header>
@@ -84,13 +139,29 @@ function App() {
 
       <section className="trust-strip"><div><ShieldCheck/><span><b>Built with trust in mind</b><small>Safer marketplace experiences</small></span></div><div><Truck/><span><b>Commerce that moves</b><small>Designed around local needs</small></span></div><div><Sparkles/><span><b>Smarter discovery</b><small>Technology with purpose</small></span></div></section>
 
-      <section className="business-section" id="business"><div className="business-panel"><div className="eyebrow">FOR SELLERS & BUSINESSES</div><h2>Your ambition<br/>deserves <em>a bigger stage.</em></h2><p>Start selling, connect with customers and take your business further with SUNNET.</p><a className="button" href="#account">Start selling <ArrowRight size={17}/></a><span className="business-watermark">GROW</span></div></section>
+      <section className="business-section" id="business"><div className="business-panel"><div className="eyebrow">FOR SELLERS & BUSINESSES</div><h2>Your ambition<br/>deserves <em>a bigger stage.</em></h2><p>Start selling, connect with customers and take your business further with SUNNET.</p><button className="button" onClick={() => {setAuthMode("register");scrollTo("account")}}>Start selling <ArrowRight size={17}/></button><span className="business-watermark">GROW</span></div></section>
 
       <section className="story-section" id="story"><div className="eyebrow">ROOTED HERE. OPEN TO EVERYWHERE.</div><h2>Commerce should<br/>move <em>everyone forward.</em></h2><p>Born with an African perspective and built for a world of possibilities. SUNNET brings buyers, sellers and businesses closer — starting in Nigeria and growing beyond borders.</p><div className="story-tag"><Globe2 size={16}/> NIGERIA FIRST · INTERNATIONAL READY</div></section>
 
-      <section className="account-section" id="account"><div><div className="eyebrow">THE NEXT MOVE IS YOURS</div><h2>Ready to make<br/><em>something happen?</em></h2></div><a className="button" href="mailto:hello@sunnet.market">Get early access <ArrowRight size={17}/></a></section>
+      <section className="account-section" id="account">
+        <div className="account-intro"><div className="eyebrow">{user ? "ACCOUNT SESSION" : "YOUR NEXT MOVE"}</div><h2>{user ? "Welcome back." : "Ready to make"}<br/><em>{user ? "You're signed in." : "something happen?"}</em></h2><p>{user ? user.email : "Create your SUNNET account to get ready for marketplace access."}</p></div>
+        {user ? <div className="auth-card auth-success"><ShieldCheck size={30}/><h3>Email verified</h3><p>Your authenticated session is active. Buyer and seller dashboard features are under development.</p><button className="button" onClick={() => auth && signOut(auth)}>Sign out <LogOut size={16}/></button></div> :
+        <div className="auth-card">
+          <div className="auth-tabs"><button className={authMode==="register"?"active":""} onClick={()=>{setAuthMode("register");setAuthError("");setAuthMessage("")}}>Create account</button><button className={authMode==="login"?"active":""} onClick={()=>{setAuthMode("login");setAuthError("");setAuthMessage("")}}>Log in</button></div>
+          {!firebaseConfigured && <div className="setup-note"><b>Foundation mode</b><span>Firebase config is not set. Connect the project's web app credentials to enable account actions.</span></div>}
+          {authMessage && <div className="auth-message">{authMessage}</div>}
+          {authError && <div className="auth-error" role="alert">{authError}</div>}
+          <form onSubmit={submitAuth} className="auth-form">
+            <label>Email address<input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>
+            <label>Password<input type="password" required minLength={6} autoComplete={authMode==="register"?"new-password":"current-password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 6 characters"/></label>
+            {authMode==="register" && <label>Confirm password<input type="password" required minLength={6} autoComplete="new-password" value={passwordConfirm} onChange={e=>setPasswordConfirm(e.target.value)} placeholder="Re-enter your password"/></label>}
+            <button className="button auth-submit" type="submit" disabled={authBusy || !firebaseConfigured}>{authBusy ? "Please wait…" : authMode==="register" ? "Create account" : "Log in"} <ArrowRight size={16}/></button>
+            <small className="auth-footnote">Email verification is required. Your account actions will be handled securely through Firebase Authentication.</small>
+          </form>
+        </div>}
+      </section>
 
-      <footer><div className="footer-main"><a className="brand" href="#"><span className="brand-mark">S</span><span>SUNNET</span></a><p>BUY. SELL. ADVERTISE. GROW.</p><span className="footer-note">A marketplace without borders.</span></div><div className="footer-bottom"><span>© {new Date().getFullYear()} SUNNET. All rights reserved.</span><span>Created with care by <a href="https://paxora.icu" target="_blank" rel="noreferrer">PAXORA</a>.</span><span className="system-status"><i/> {firebaseConfigured ? "FIREBASE CONFIGURED" : "FOUNDATION MODE"}</span></div></footer>
+      <footer><div className="footer-main"><a className="brand" href="#"><span className="brand-mark" aria-hidden="true"><span/></span><span>SUNNET</span></a><p>BUY. SELL. ADVERTISE. GROW.</p><span className="footer-note">A marketplace without borders.</span></div><div className="footer-bottom"><span>© {new Date().getFullYear()} SUNNET. All rights reserved.</span><span>Created with care by <a href="https://paxora.icu" target="_blank" rel="noreferrer">PAXORA</a>.</span><span className="system-status"><i/> {firebaseConfigured ? "FIREBASE CONFIGURED" : "FOUNDATION MODE"}</span></div></footer>
     </main>
   );
 }
