@@ -1,4 +1,5 @@
 import { useState } from "react";
+import type { FormEvent } from "react";
 import type { User } from "firebase/auth";
 import { Bot, ChartNoAxesCombined, Megaphone, MessageCircle, Sparkles } from "lucide-react";
 
@@ -11,7 +12,7 @@ const tools:{id:Mode;label:string;description:string;icon:typeof Bot;placeholder
 
 export default function SunnetAI({user}:{user:User}){
  const [mode,setMode]=useState<Mode>("analysis"),[prompt,setPrompt]=useState(""),[answer,setAnswer]=useState(""),[error,setError]=useState(""),[busy,setBusy]=useState(false),[enquiryId,setEnquiryId]=useState("");
- const run=async(e:React.FormEvent)=>{e.preventDefault();setBusy(true);setError("");setAnswer("");setEnquiryId("");try{const token=await user.getIdToken();const response=await fetch("/api/ai/business",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},body:JSON.stringify({mode,prompt})});const data=await response.json();if(!response.ok)throw new Error(data.error??"SUNNET AI could not complete that request.");setAnswer(data.answer??"");setEnquiryId(data.enquiryId??"");}catch(e){setError(e instanceof Error?e.message:"Something went wrong.");}finally{setBusy(false);}};
+ const run=async(e:FormEvent)=>{e.preventDefault();setBusy(true);setError("");setAnswer("");setEnquiryId("");try{const token=await user.getIdToken();const response=await fetch("/api/ai/business",{method:"POST",headers:{"Content-Type":"application/json",Authorization:`Bearer ${token}`},body:JSON.stringify({mode,prompt})});const data=await response.json();if(!response.ok)throw new Error(data.error??"SUNNET AI could not complete that request.");setAnswer(data.answer??"");setEnquiryId(data.enquiryId??"");}catch(e){setError(e instanceof Error?e.message:"Something went wrong.");}finally{setBusy(false);}};
  const active=tools.find(t=>t.id===mode)!;
  return <section className="sunnet-ai-panel" id="sunnet-ai"><div className="sunnet-ai-head"><div><div className="eyebrow"><Sparkles size={13}/> INTELLIGENCE FOR BUSINESS</div><h3><Bot size={22}/> SUNNET AI</h3><p>Your business analyst, marketing partner and enquiry assistant.</p></div><span className="sunnet-ai-pill">AI STUDIO</span></div>
  <div className="sunnet-ai-tabs">{tools.map(tool=>{const Icon=tool.icon;return <button key={tool.id} className={mode===tool.id?"active":""} onClick={()=>{setMode(tool.id);setAnswer("");setError("");setEnquiryId("");}}><Icon size={17}/><span>{tool.label}</span></button>;})}</div>
