@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowRight, Search, ShoppingBag, Store, Megaphone, Globe2, Menu, X, Sun, Moon, ShieldCheck, Truck, Sparkles, UserRound, LogOut } from "lucide-react";
 import { firebaseConfigured, auth } from "./lib/firebase";
+import { ensureUserProfile } from "./lib/profiles";
 import { marketplaceCategories } from "./data/categories";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, onAuthStateChanged, signOut, type User } from "firebase/auth";
 
@@ -13,6 +14,8 @@ function App() {
   const [query, setQuery] = useState("");
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
   const [email, setEmail] = useState("");
+  const [displayName, setDisplayName] = useState("");
+  const [accountRole, setAccountRole] = useState<"buyer" | "seller">("buyer");
   const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
   const [authMessage, setAuthMessage] = useState("");
@@ -52,6 +55,7 @@ function App() {
       if (authMode === "register") {
         const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
         await sendEmailVerification(credential.user);
+        localStorage.setItem(`sunnet-pending-profile-${credential.user.uid}`, JSON.stringify({ displayName: displayName.trim(), role: accountRole }));
         await signOut(auth);
         setAuthMessage("Account created. Please verify your email using the link we sent before signing in.");
         setAuthMode("login");
@@ -63,7 +67,8 @@ function App() {
           await signOut(auth);
           setAuthError("Please verify your email first. Check your inbox and spam folder for the verification link.");
         } else {
-          setAuthMessage("You are signed in. Account dashboard features are being built.");
+          await ensureUserProfile(credential.user);
+          setAuthMessage("You are signed in. Your SUNNET account profile is ready.");
           setPassword("");
         }
       }
@@ -145,6 +150,8 @@ function App() {
           {authMessage && <div className="auth-message">{authMessage}</div>}
           {authError && <div className="auth-error" role="alert">{authError}</div>}
           <form onSubmit={submitAuth} className="auth-form">
+            {authMode==="register" && <label>Full name<input type="text" required minLength={2} autoComplete="name" value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="Your full name"/></label>}
+            {authMode==="register" && <label>Account type<select value={accountRole} onChange={e=>setAccountRole(e.target.value as "buyer" | "seller")}><option value="buyer">Buyer account</option><option value="seller">Seller account</option></select><small className="auth-footnote">Seller verification is a separate process and is not granted by registration.</small></label>}
             <label>Email address<input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>
             <label>Password<input type="password" required minLength={6} autoComplete={authMode==="register"?"new-password":"current-password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 6 characters"/></label>
             {authMode==="register" && <label>Confirm password<input type="password" required minLength={6} autoComplete="new-password" value={passwordConfirm} onChange={e=>setPasswordConfirm(e.target.value)} placeholder="Re-enter your password"/></label>}
