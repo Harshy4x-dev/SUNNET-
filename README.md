@@ -22,11 +22,11 @@ A Nigeria-first marketplace designed for international expansion.
 ## Local development
 1. Install Node.js 20 or newer.
 2. Run `npm install`.
-3. Copy `.env.example` to `.env.local` and add Firebase web app configuration.
+3. The SUNNET Firebase web configuration is currently wired into the client; environment variables in `.env.local` can override it.
 4. Run `npm run dev`.
 
 ## Security baseline
 Firestore and Storage rules intentionally deny all access until feature-specific ownership and role checks are implemented. Never put Gemini secrets or payment secret keys in VITE-prefixed variables.
 
 ## Current status
-The initial React/Vite/TypeScript scaffold and first SUNNET homepage shell have been committed. Firebase client initialization is environment-driven and safely remains inactive until configuration is supplied. The full authentication, marketplace data, payments, AI, seller operations, admin tools and end-to-end tests remain to be built.
+The React/Vite/TypeScript scaffold, SUNNET homepage shell, Firebase client connection, email/password authentication flow, category registry, active-listing query service and initial Firestore index are committed. Firebase rules still deny all access until feature-specific security rules are implemented. Payment flows, moderation, seller operations, admin tools and end-to-end tests remain in development.
