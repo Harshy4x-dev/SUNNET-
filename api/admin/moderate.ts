@@ -9,7 +9,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") return methodNotAllowed(res, "POST");
   const admin = await requireSunnetAdmin(req, res);
   if (!admin) return;
-  const body = typeof req.body === "string" ? JSON.parse(req.body) : req.body;
+  let body: Record<string, unknown> | null = null;
+  try { body = typeof req.body === "string" ? JSON.parse(req.body) : req.body; }
+  catch { return res.status(400).json({ error: "Request body must be valid JSON." }); }
   const target = body?.target as Target;
   const id = typeof body?.id === "string" ? body.id.trim() : "";
   const decision = body?.decision as Decision;
