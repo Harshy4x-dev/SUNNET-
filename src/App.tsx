@@ -5,7 +5,8 @@ import { firebaseConfigured, auth } from "./lib/firebase";
 import { ensureUserProfile } from "./lib/profiles";
 import { submitSellerVerification } from "./lib/sellerVerification";
 import { getSellerProfile } from "./lib/profiles";
-import { createProductListing } from "./lib/listings";
+import { createProductListing, getActiveListings } from "./lib/listings";
+import type { ProductListing } from "./types/marketplace";
 import { marketplaceCategories } from "./data/categories";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, onAuthStateChanged, signOut, type User } from "firebase/auth";
 
@@ -15,6 +16,10 @@ function App() {
   const [dark, setDark] = useState(() => localStorage.getItem("sunnet-theme") !== "light");
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [activeCategory, setActiveCategory] = useState("");
+  const [products, setProducts] = useState<ProductListing[]>([]);
+  const [productsBusy, setProductsBusy] = useState(true);
+  const [productsError, setProductsError] = useState("");
   const [authMode, setAuthMode] = useState<"login" | "register">("register");
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -92,7 +97,7 @@ function App() {
     finally { setAdminBusy(false); }
   };
 
-  const scrollTo = (id: string) => {
+  const visibleProducts = products.filter(product => (!activeCategory || product.categoryId === activeCategory) && (!query.trim() || [product.title, product.description, product.city, product.categoryId].some(value => value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))));\n\n  const scrollTo = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
     setMenuOpen(false);
   };
@@ -172,7 +177,7 @@ function App() {
       <header className="topbar">
         <a className="brand" href="#" aria-label="SUNNET home"><span className="brand-mark" aria-hidden="true"><span/></span><span>SUNNET</span></a>
         <nav className={menuOpen ? "nav nav-open" : "nav"}>
-          <button onClick={() => scrollTo("explore")}>Explore</button>
+          <button onClick={() => scrollTo("products")}>Explore</button>
           <button onClick={() => scrollTo("how")}>How it works</button>
           <button onClick={() => scrollTo("business")}>For business</button>
           <button onClick={() => scrollTo("story")}>Our story</button>
@@ -193,12 +198,12 @@ function App() {
           <div className="eyebrow"><span className="pulse"/> SYSTEM ONLINE <span className="eyebrow-sep">·</span> A MARKETPLACE WITHOUT BORDERS</div>
           <h1>Find more.<br/><span>Sell more.</span><br/>Go further.</h1>
           <p className="hero-sub">Your next find, your next customer, your next opportunity — all in one place.</p>
-          <form className="searchbar" onSubmit={(e) => { e.preventDefault(); scrollTo("explore"); }}>
+          <form className="searchbar" onSubmit={(e) => { e.preventDefault(); scrollTo("products"); }}>
             <Search size={20}/>
             <input aria-label="Search products and categories" value={query} onChange={e => setQuery(e.target.value)} placeholder="What are you looking for today?"/>
             <button className="button search-submit" type="submit">Search <ArrowRight size={16}/></button>
           </form>
-          <div className="quick-links"><span>Popular:</span><button onClick={() => {setQuery("Phones");scrollTo("explore")}}>Phones</button><button onClick={() => {setQuery("Fashion");scrollTo("explore")}}>Fashion</button><button onClick={() => {setQuery("Laptops");scrollTo("explore")}}>Laptops</button><button onClick={() => {setQuery("Home");scrollTo("explore")}}>Home essentials</button></div>
+          <div className="quick-links"><span>Popular:</span><button onClick={() => {setQuery("Phones");scrollTo("products")}}>Phones</button><button onClick={() => {setQuery("Fashion");scrollTo("products")}}>Fashion</button><button onClick={() => {setQuery("Laptops");scrollTo("products")}}>Laptops</button><button onClick={() => {setQuery("Home");scrollTo("products")}}>Home essentials</button></div>
           <div className="hero-stats"><div><b>01</b><span>ALWAYS ON</span></div><div><b>02</b><span>LOCAL FIRST</span></div><div><b>03</b><span>BUILT TO SCALE</span></div></div>
         </div>
         <div className="hero-visual">
@@ -214,7 +219,16 @@ function App() {
 
       <section className="section" id="explore">
         <div className="section-heading"><div><div className="eyebrow">YOUR WORLD, IN ONE PLACE</div><h2>Explore what's <em>possible.</em></h2><p>From everyday essentials to your next big find, start somewhere good.</p></div><a className="text-link" href="#categories">Browse categories <ArrowRight size={16}/></a></div>
-        <div className="category-grid" id="categories">{categories.map(([name,desc,symbol],i) => <a className="category-card" href="#account" key={name}><span className="category-symbol">{symbol}</span><span className="category-index">0{i+1}</span><h3>{name}</h3><p>{desc}</p><ArrowRight className="category-arrow" size={18}/></a>)}</div>
+        <div className="category-grid" id="categories">{categories.map(([name,desc,symbol],i) => <a className="category-card" href="#products" onClick={() => setActiveCategory(marketplaceCategories.find(category => category.name === name)?.id ?? "")} key={name}><span className="category-symbol">{symbol}</span><span className="category-index">0{i+1}</span><h3>{name}</h3><p>{desc}</p><ArrowRight className="category-arrow" size={18}/></a>)}</div>
+      </section>
+
+      <section className="section products-section" id="products">
+        <div className="section-heading"><div><div className="eyebrow">THE MARKETPLACE</div><h2>Discover your <em>next find.</em></h2><p>Explore products approved for the SUNNET marketplace.</p></div><div className="product-tools"><label className="product-filter-label">CATEGORY<select value={activeCategory} onChange={event => setActiveCategory(event.target.value)}><option value="">All categories</option>{marketplaceCategories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label><button className="text-link" onClick={() => {setActiveCategory("");setQuery("");}}>Clear filters</button></div></div>
+        {query.trim() && <p className="results-note">Showing matches for “{query.trim()}”</p>}
+        {productsError && <div className="auth-error" role="alert">{productsError}</div>}
+        {productsBusy ? <div className="products-empty">Loading marketplace listings…</div> : visibleProducts.length === 0 ? <div className="products-empty"><ShoppingBag size={28}/><h3>{products.length ? "No products match those filters." : "The marketplace is getting ready."}</h3><p>{products.length ? "Try another search or clear your category filter." : "New products will appear here after seller verification and review."}</p><button className="button button-small" onClick={() => {setActiveCategory("");setQuery("");}}>Explore all products</button></div> :
+          <div className="product-grid">{visibleProducts.map(product => <article className="product-card" key={product.id}><div className="product-image">{product.imageUrls[0] ? <img src={product.imageUrls[0]} alt={product.title} loading="lazy"/> : <div className="product-image-placeholder"><ShoppingBag size={30}/></div>}<span className="product-condition">{product.condition}</span></div><div className="product-card-body"><span className="product-category">{marketplaceCategories.find(category => category.id === product.categoryId)?.name ?? "Marketplace"}</span><h3>{product.title}</h3><p className="product-description">{product.description}</p><div className="product-card-bottom"><strong>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(product.price.amountMinor / 100)}</strong><span>{product.city}</span></div><small className="product-stock">{product.inventoryCount} available</small></div></article>)}</div>}
+        <div className="marketplace-foot"><span>Showing up to 60 recently approved products in Nigeria.</span><button className="text-link" onClick={() => getActiveListings().then(setProducts).catch(() => setProductsError("Could not refresh listings."))}>Refresh listings <ArrowRight size={15}/></button></div>
       </section>
 
       <section className="how-section" id="how">
