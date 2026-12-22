@@ -5,7 +5,7 @@ import { getFirestore } from "firebase-admin/firestore";
 
 let initialized = false;
 
-function adminServices() {
+export function adminServices() {
   if (!initialized) {
     const raw = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
     if (!raw) throw new Error("FIREBASE_SERVICE_ACCOUNT_JSON is not configured.");
