@@ -24,10 +24,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const buyerRef = db.collection("users").doc(decoded.uid);
     const buyer = await buyerRef.get();
     if (!buyer.exists || buyer.data()?.status !== "active") return res.status(403).json({ error: "Your SUNNET account is not active." });
+    const buyerCountry = String(buyer.data()?.countryCode ?? "NG");
 
     const cartSnapshot = await db.collection("carts").doc(decoded.uid).collection("items").get();
     if (cartSnapshot.empty || cartSnapshot.size > 20) return res.status(400).json({ error: "Your cart must contain between 1 and 20 products." });
     const items: Array<{ listingId: string; sellerUid: string; title: string; quantity: number; unitPriceMinor: number; subtotalMinor: number; sellerCommissionMinor: number; orderId: string }> = [];
+    let checkoutCurrency = "";
     for (const cartItem of cartSnapshot.docs) {
       const quantity = Number(cartItem.data().quantity);
       const listing = await db.collection("listings").doc(cartItem.id).get();
@@ -35,8 +37,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!listing.exists || data?.status !== "active" || !Number.isSafeInteger(quantity) || quantity < 1 || quantity > Number(data.inventoryCount ?? 0)) {
         return res.status(409).json({ error: "A product in your cart is unavailable or has insufficient stock. Refresh your cart and try again." });
       }
+      const listingCountry = String(data.countryCode ?? "NG");
+      const itemCurrency = String(data.price?.currency ?? "NGN");
+      const supportedCurrencies = ["NGN", "USD", "GBP", "EUR", "KES", "GHS", "ZAR"];
+      if (listingCountry !== buyerCountry) return res.status(409).json({ error: "Your cart contains an item from another country. Change your marketplace country or remove that item." });
+      if (!supportedCurrencies.includes(itemCurrency)) return res.status(409).json({ error: `Checkout in ${itemCurrency} is not available yet. Browse products in a supported payment market.` });
+      if (checkoutCurrency && checkoutCurrency !== itemCurrency) return res.status(409).json({ error: "Your cart must contain products priced in one currency." });
+      checkoutCurrency = itemCurrency;
       const unitPriceMinor = Number(data.price?.amountMinor);
-      if (!Number.isSafeInteger(unitPriceMinor) || unitPriceMinor < 1 || data.price?.currency !== "NGN") return res.status(409).json({ error: "A product has an invalid price and cannot be checked out." });
+      if (!Number.isSafeInteger(unitPriceMinor) || unitPriceMinor < 1) return res.status(409).json({ error: "A product has an invalid price and cannot be checked out." });
       const subtotalMinor = unitPriceMinor * quantity;
       if (!Number.isSafeInteger(subtotalMinor)) return res.status(400).json({ error: "Cart total is too large." });
       const orderId = db.collection("orders").doc().id;
@@ -49,14 +58,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const txRef = `SUNNET-${decoded.uid.slice(0, 8)}-${crypto.randomUUID()}`;
     const sessionRef = db.collection("checkoutSessions").doc(txRef);
     const batch = db.batch();
-    batch.create(sessionRef, { txRef, buyerUid: decoded.uid, buyerEmail: decoded.email, items, subtotalMinor, buyerFeeMinor, totalMinor, currency: "NGN", status: "pending", createdAt: FieldValue.serverTimestamp() });
+    batch.create(sessionRef, { txRef, buyerUid: decoded.uid, buyerEmail: decoded.email, items, subtotalMinor, buyerFeeMinor, totalMinor, currency: checkoutCurrency, countryCode: buyerCountry, status: "pending", createdAt: FieldValue.serverTimestamp() });
     for (const item of items) batch.create(db.collection("orders").doc(item.orderId), {
       buyerUid: decoded.uid, sellerUid: item.sellerUid, listingId: item.listingId, title: item.title,
-      quantity: item.quantity, itemSubtotal: { amountMinor: item.subtotalMinor, currency: "NGN" },
-      buyerServiceFee: { amountMinor: Math.round(item.subtotalMinor * 0.01), currency: "NGN" },
-      sellerCommission: { amountMinor: item.sellerCommissionMinor, currency: "NGN" },
-      totalDue: { amountMinor: item.subtotalMinor + Math.round(item.subtotalMinor * 0.01), currency: "NGN" },
-      checkoutRef: txRef, status: "awaiting_payment", paymentStatus: "initiated", countryCode: "NG", createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()
+      quantity: item.quantity, itemSubtotal: { amountMinor: item.subtotalMinor, currency: checkoutCurrency },
+      buyerServiceFee: { amountMinor: Math.round(item.subtotalMinor * 0.01), currency: checkoutCurrency },
+      sellerCommission: { amountMinor: item.sellerCommissionMinor, currency: checkoutCurrency },
+      totalDue: { amountMinor: item.subtotalMinor + Math.round(item.subtotalMinor * 0.01), currency: checkoutCurrency },
+      checkoutRef: txRef, status: "awaiting_payment", paymentStatus: "initiated", countryCode: buyerCountry, createdAt: FieldValue.serverTimestamp(), updatedAt: FieldValue.serverTimestamp()
     });
     await batch.commit();
 
@@ -64,7 +73,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       method: "POST",
       headers: { Authorization: `Bearer ${FLW_SECRET_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        tx_ref: txRef, amount: (totalMinor / 100).toFixed(2), currency: "NGN",
+        tx_ref: txRef, amount: (totalMinor / 100).toFixed(2), currency: checkoutCurrency,
         redirect_url: SUNNET_CHECKOUT_RETURN_URL,
         customer: { email: decoded.email, name: String(buyer.data()?.displayName ?? decoded.name ?? "SUNNET customer") },
         customizations: { title: "SUNNET Marketplace", description: "Secure marketplace checkout" },
