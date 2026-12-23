@@ -16,7 +16,7 @@ export async function ensureUserProfile(user: User): Promise<void> {
     return;
   }
 
-  let pending: { displayName?: string; role?: "buyer" | "seller" } = {};
+  let pending: { displayName?: string } = {};
   try {
     const raw = localStorage.getItem(pendingProfileKey(user.uid));
     if (raw) pending = JSON.parse(raw) as typeof pending;
@@ -25,12 +25,10 @@ export async function ensureUserProfile(user: User): Promise<void> {
   }
 
   const displayName = pending.displayName?.trim() || user.displayName || user.email?.split("@")[0] || "SUNNET member";
-  const role = pending.role === "seller" ? "seller" : "buyer";
   await setDoc(profileRef, {
     uid: user.uid,
     email: user.email ?? "",
     displayName,
-    role,
     status: "active",
     emailVerified: true,
     countryCode: "NG",
