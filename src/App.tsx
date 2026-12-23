@@ -39,8 +39,11 @@ function App() {
   const [showSplash, setShowSplash] = useState(true);
   const [countryCode, setCountryCode] = useState(() => localStorage.getItem("sunnet-country") || "NG");
   const [countryPickerOpen, setCountryPickerOpen] = useState(false);
+  const [passportStep, setPassportStep] = useState<1 | 2>(1);
+  const [passportRegion, setPassportRegion] = useState("all");
   const [countryDraft, setCountryDraft] = useState(() => localStorage.getItem("sunnet-country") || "NG");
   const [countrySearch, setCountrySearch] = useState("");
+  const [detectedCountry, setDetectedCountry] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountTab, setAccountTab] = useState<"overview" | "orders" | "wallet" | "wishlist" | "selling">("overview");
   const [page, setPage] = useState(() => window.location.hash === "#/account" ? "account" : window.location.hash === "#/profile" ? "profile" : window.location.hash === "#/seller-verification" ? "seller-verification" : window.location.hash === "#/admin" ? "admin" : window.location.hash === "#/ai" ? "ai" : window.location.hash === "#/marketplace" || window.location.hash === "#home" ? "home" : "landing");
@@ -132,14 +135,26 @@ function App() {
     localStorage.setItem("sunnet-country", countryDraft);
     setCountryCode(countryDraft);
     setCountryPickerOpen(false);
+    setPassportStep(1);
     if (user?.emailVerified) {
       try { await savePreferredCountry(user.uid, countryDraft, countries.find(country => country.code === countryDraft)?.name ?? countryDraft); }
       catch { setShoppingError("Your country is saved on this device, but your account preference could not sync."); }
     }
   };
   const selectedCountry = countries.find(country => country.code === countryCode)?.name ?? "Select country";
-  const filteredCountries = countries.filter(country => `${country.name} ${country.code}`.toLowerCase().includes(countrySearch.trim().toLowerCase())).slice(0, 36);
+  const countryDialCodes: Record<string,string> = {NG:"234",GH:"233",KE:"254",ZA:"27",EG:"20",TZ:"255",UG:"256",ET:"251",RW:"250",SN:"221",CI:"225",CM:"237",MA:"212",DZ:"213",TN:"216",ZM:"260",ZW:"263",BW:"267",NA:"264",AO:"244",MZ:"258",GB:"44",FR:"33",DE:"49",ES:"34",IT:"39",NL:"31",IE:"353",PT:"351",US:"1",CA:"1",BR:"55",MX:"52",AR:"54",CO:"57",AE:"971",SA:"966",QA:"974",TR:"90",IN:"91",PK:"92",BD:"880",CN:"86",JP:"81",KR:"82",SG:"65",MY:"60",ID:"62",PH:"63",AU:"61",NZ:"64"};
+  const countryRegion = (code: string) => ["NG","GH","KE","ZA","EG","TZ","UG","ET","RW","SN","CI","CM","MA","DZ","TN","ZM","ZW","BW","NA","AO","MZ"].includes(code) ? "a" : ["GB","FR","DE","ES","IT","NL","IE","PT"].includes(code) ? "e" : ["US","CA","BR","MX","AR","CO"].includes(code) ? "m" : ["AE","SA","QA","TR","IN","PK","BD","CN","JP","KR","SG","MY","ID","PH"].includes(code) ? "s" : ["AU","NZ"].includes(code) ? "o" : "all";
+  const normalizedCountryQuery = countrySearch.trim().toLowerCase().replace(/^\\+/, "");
+  const filteredCountries = countries.filter(country => (passportRegion === "all" || countryRegion(country.code) === passportRegion) && (!normalizedCountryQuery || `${country.name} ${country.code} ${countryDialCodes[country.code] ?? ""}`.toLowerCase().includes(normalizedCountryQuery))).slice(0, 60);
   const featuredCountries = ["NG","GH","KE","ZA","GB","US"].map(code => countries.find(country => country.code === code)).filter((country): country is {code:string;name:string} => Boolean(country));
+  const countryFlag = (code: string) => String.fromCodePoint(...code.split("").map(char => 127397 + char.charCodeAt(0)));
+  const openPassport = () => { setCountryDraft(countryCode); setCountrySearch(""); setPassportRegion("all"); setPassportStep(1); setCountryPickerOpen(true); };
+  const continueFromPassport = async () => { await chooseCountry(); if (!user) { setAuthMode("login"); openPage("account"); } };
+
+  useEffect(() => {
+    const region = (navigator.language || "").split("-")[1]?.toUpperCase();
+    if (region && countries.some(country => country.code === region)) setDetectedCountry(region);
+  }, []);
 
   useEffect(() => {
     const activeAuth = auth;
@@ -395,7 +410,31 @@ function App() {
   return (
     <main data-page={page}>
       {showSplash && <div className="sunnet-splash" role="status" aria-label="Loading SUNNET"><div className="splash-pattern" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/><i/><i/></div><div className="splash-continent" aria-hidden="true"><span className="sunnet-geo-mark"/></div><div className="splash-brand"><span className="brand-mark"><span/></span><span>SUNNET</span></div><div className="splash-tagline">BUY. SELL. ADVERTISE. GROW.</div><div className="splash-line"><i/></div><p>ROOTED IN AFRICA. OPEN TO THE WORLD.</p></div>}
-      {countryPickerOpen && <div className="country-overlay" role="dialog" aria-modal="true" aria-labelledby="country-title"><div className="country-experience"><div className="country-experience-art" aria-hidden="true"><div className="country-globe"><Globe2 size={84} strokeWidth={0.8}/><span>ONE WORLD<br/>MANY MARKETS</span></div><i className="country-orbit orbit-a"/><i className="country-orbit orbit-b"/><span className="country-coordinate">SUNNET / GLOBAL ACCESS</span><span className="country-art-stamp">S</span></div><div className="country-experience-content"><div className="country-topline"><span className="eyebrow">YOUR MARKET. YOUR WORLD.</span><span className="country-step">01 / 01</span></div><h2 id="country-title">Where should we <em>take you?</em></h2><p>Choose your market and SUNNET will bring forward the products, sellers and offers closest to you.</p><label className="country-search"><Search size={18}/><input autoFocus value={countrySearch} onChange={event => setCountrySearch(event.target.value)} placeholder="Search a country or country code…"/><span>⌘ K</span></label><div className="country-featured-label">POPULAR MARKETS <span>SELECT ONE</span></div><div className="country-featured">{featuredCountries.map(country => <button key={country.code} className={countryDraft===country.code?"country-choice active":"country-choice"} onClick={()=>setCountryDraft(country.code)}><span className="country-code">{country.code}</span><span>{country.name}</span>{countryDraft===country.code&&<span className="country-check">✓</span>}</button>)}</div><div className="country-results-heading"><span>{countrySearch?"MATCHING COUNTRIES":"ALL MARKETS"}</span><span>{filteredCountries.length} SHOWN</span></div><div className="country-results">{filteredCountries.map(country=><button key={country.code} className={countryDraft===country.code?"country-result selected":"country-result"} onClick={()=>setCountryDraft(country.code)}><span className="country-result-code">{country.code}</span><span>{country.name}</span>{countryDraft===country.code&&<span className="country-result-check">✓</span>}</button>)}</div><div className="country-footer"><span><ShieldCheck size={15}/> Your market can be changed anytime.</span><button className="button country-confirm" onClick={chooseCountry}>Enter {countries.find(country=>country.code===countryDraft)?.name ?? "market"} <ArrowRight size={16}/></button></div></div></div></div>}
+      {countryPickerOpen && <div className="country-overlay passport-overlay" role="dialog" aria-modal="true" aria-labelledby="country-title">
+        <div className="passport-card">
+          <div className="passport-kente" aria-hidden="true"/>
+          <div className="passport-inner">
+            <div className="passport-top"><button className="passport-brand" onClick={()=>setCountryPickerOpen(false)}><span className="brand-mark"><span/></span><b>SUNNET<span>.</span></b></button><div className="passport-stepno">STEP {passportStep} / 2 <i className={passportStep===1?"active":""}/><i className={passportStep===2?"active":""}/></div></div>
+            {passportStep===1 ? <>
+              <h2 id="country-title">Where are you<br/>joining from?</h2>
+              <p className="passport-sub">Choose your country so we can tailor SUNNET for you.</p>
+              {detectedCountry && <div className="passport-detect"><span>Detected region: <b>{countries.find(country=>country.code===detectedCountry)?.name}</b></span><button onClick={()=>{setCountryDraft(detectedCountry);setPassportStep(2);}}>Use this</button></div>}
+              <label className="passport-search"><Search size={18}/><input autoFocus value={countrySearch} onChange={event=>setCountrySearch(event.target.value)} placeholder="Search country or code (+234)" aria-label="Search country"/></label>
+              <div className="passport-regions">{[["all","All"],["a","Africa"],["e","Europe"],["m","Americas"],["s","Asia & Middle East"],["o","Oceania"]].map(([key,label])=><button key={key} className={passportRegion===key?"active":""} onClick={()=>setPassportRegion(key)}>{label}</button>)}</div>
+              {!countrySearch && passportRegion==="all" && <><div className="passport-label">QUICK PICKS</div><div className="passport-quick">{featuredCountries.map(country=><button key={country.code} onClick={()=>{setCountryDraft(country.code);setPassportStep(2);}}><span>{countryFlag(country.code)}</span><b>{country.name}</b></button>)}</div></>}
+              <div className="passport-label">{countrySearch ? filteredCountries.length+" RESULTS" : "ALL COUNTRIES"}</div>
+              <div className="passport-country-list">{filteredCountries.map(country=><button key={country.code} className={countryDraft===country.code?"selected":""} onClick={()=>{setCountryDraft(country.code);setPassportStep(2);}}><span className="passport-flag">{countryFlag(country.code)}</span><b>{country.name}</b><small>+{countryDialCodes[country.code] ?? "—"}</small></button>)}</div>
+            </> : <>
+              <h2 id="country-title">Welcome<br/>to your <em>market.</em></h2>
+              <p className="passport-sub">Your SUNNET experience is ready for the country you selected.</p>
+              <button className="passport-selected-country" onClick={()=>setPassportStep(1)}><span>{countryFlag(countryDraft)}</span><div><small>YOUR SELECTED COUNTRY</small><b>{countries.find(country=>country.code===countryDraft)?.name ?? countryDraft}</b><small>+{countryDialCodes[countryDraft] ?? "Dialling code unavailable"}</small></div><em>CHANGE ↺</em></button>
+              <div className="passport-account-note"><ShieldCheck size={18}/><span>Use your existing SUNNET account to sign in or create an account. Your country will be saved to this device and synced to your profile after sign-in.</span></div>
+              <button className="passport-continue" onClick={continueFromPassport}>Continue to SUNNET account <ArrowRight size={17}/></button>
+              <button className="passport-back" onClick={()=>setPassportStep(1)}>← Back to country selection</button>
+            </>}
+          </div>
+        </div>
+      </div>}
       {menuOpen && <button className="mobile-nav-backdrop" aria-label="Close navigation" onClick={() => setMenuOpen(false)}/>}
       <header className="topbar">
         <a className="brand" href="#landing" aria-label="SUNNET landing page"><span className="brand-mark" aria-hidden="true"><span/></span><span>SUNNET</span></a>
@@ -414,7 +453,7 @@ function App() {
           {user && <><button onClick={() => openPage("account")}>Account session</button><button onClick={() => openPage("profile")}>My profile</button><button onClick={() => {setAccountTab("wallet");openPage("account")}}>My wallet</button><button onClick={() => openPage("seller-verification")}>Seller verification</button>{sellerVerified && <button onClick={() => openPage("ai")}>SUNNET AI</button>}{isSunnetAdmin && <button onClick={() => openPage("admin")}>Admin dashboard</button>}</>}
         </nav>
         <div className="top-actions">
-          <button className="country-nav" onClick={() => {setCountryDraft(countryCode);setCountryPickerOpen(true);}}><Globe2 size={15}/><span>{selectedCountry}</span></button><button className="icon-btn" aria-label="Toggle theme" onClick={() => setDark(!dark)}>{dark ? <Sun size={18}/> : <Moon size={18}/>}</button>
+          <button className="country-nav" onClick={openPassport}><Globe2 size={15}/><span>{selectedCountry}</span></button><button className="icon-btn" aria-label="Toggle theme" onClick={() => setDark(!dark)}>{dark ? <Sun size={18}/> : <Moon size={18}/>}</button>
           {user ? <button className="login-link user-link" onClick={() => openPage("account")}><UserRound size={15}/> My account</button> : <button className="login-link" onClick={() => {setAuthMode("login");openPage("account")}}>Log in</button>}
           {user && <button className="icon-btn" aria-label="Sign out" onClick={() => auth && signOut(auth)}><LogOut size={17}/></button>}
           <button className="icon-btn mobile-menu" aria-label="Toggle navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X/> : <Menu/>}</button>
@@ -553,7 +592,7 @@ function App() {
         <div className="auth-card sunnet-gateway-card">
           <div className="gateway-kente" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/></div>
           <div className="gateway-brand"><span className="brand-mark"><span/></span><span>SUNNET<b>.</b></span><small>GLOBAL MARKET ACCESS</small></div>
-          <button type="button" className="gateway-country" onClick={() => {setCountryDraft(countryCode);setCountryPickerOpen(true);}}><Globe2 size={17}/><span><small>YOUR MARKET</small><b>{selectedCountry} · {currencyForCountry(countryCode)}</b></span><em>CHANGE ↗</em></button>
+          <button type="button" className="gateway-country" onClick={openPassport}><Globe2 size={17}/><span><small>YOUR MARKET</small><b>{selectedCountry} · {currencyForCountry(countryCode)}</b></span><em>CHANGE ↗</em></button>
           <div className="gateway-heading"><span className="eyebrow">ONE ACCOUNT. MORE POSSIBILITIES.</span><h3>{authMode==="login"?"Welcome back.":"Your next move starts here."}</h3><p>{authMode==="login"?"Log in to continue to the SUNNET marketplace.":"Create one SUNNET account to buy, sell and grow."}</p></div>
           <div className="auth-tabs"><button className={authMode==="register"?"active":""} onClick={()=>{setAuthMode("register");setAuthError("");setAuthMessage("")}}>Create account</button><button className={authMode==="login"?"active":""} onClick={()=>{setAuthMode("login");setAuthError("");setAuthMessage("")}}>Log in</button></div>
           {!firebaseConfigured && <div className="setup-note"><b>Foundation mode</b><span>Firebase config is not set. Connect the project's web app credentials to enable account actions.</span></div>}
