@@ -43,7 +43,7 @@ function App() {
   const [countrySearch, setCountrySearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [accountTab, setAccountTab] = useState<"overview" | "orders" | "wallet" | "wishlist" | "selling">("overview");
-  const [page, setPage] = useState(() => window.location.hash === "#/account" ? "account" : window.location.hash === "#/profile" ? "profile" : window.location.hash === "#/seller-verification" ? "seller-verification" : window.location.hash === "#/admin" ? "admin" : window.location.hash === "#/ai" ? "ai" : "home");
+  const [page, setPage] = useState(() => window.location.hash === "#/account" ? "account" : window.location.hash === "#/profile" ? "profile" : window.location.hash === "#/seller-verification" ? "seller-verification" : window.location.hash === "#/admin" ? "admin" : window.location.hash === "#/ai" ? "ai" : window.location.hash === "#/marketplace" || window.location.hash === "#home" ? "home" : "landing");
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("");
   const [products, setProducts] = useState<ProductListing[]>([]);
@@ -101,7 +101,7 @@ function App() {
   const [adminBusy, setAdminBusy] = useState(false);
 
   useEffect(() => {
-    const syncPage = () => setPage(window.location.hash === "#/account" ? "account" : window.location.hash === "#/profile" ? "profile" : window.location.hash === "#/seller-verification" ? "seller-verification" : window.location.hash === "#/admin" ? "admin" : window.location.hash === "#/ai" ? "ai" : "home");
+    const syncPage = () => setPage(window.location.hash === "#/account" ? "account" : window.location.hash === "#/profile" ? "profile" : window.location.hash === "#/seller-verification" ? "seller-verification" : window.location.hash === "#/admin" ? "admin" : window.location.hash === "#/ai" ? "ai" : window.location.hash === "#/marketplace" || window.location.hash === "#home" ? "home" : "landing");
     window.addEventListener("hashchange", syncPage);
     return () => window.removeEventListener("hashchange", syncPage);
   }, []);
@@ -264,8 +264,8 @@ function App() {
   const buyerFee = Math.round(cartSubtotal * 0.01);
   const visibleProducts = products.filter(product => (!activeCategory || product.categoryId === activeCategory) && (!query.trim() || [product.title, product.description, product.city, product.categoryId].some(value => value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))));
 
-  const openPage = (nextPage: "home" | "account" | "profile" | "seller-verification" | "admin" | "ai") => {
-    const hash = nextPage === "home" ? "#home" : nextPage === "account" ? "#/account" : nextPage === "profile" ? "#/profile" : nextPage === "seller-verification" ? "#/seller-verification" : nextPage === "admin" ? "#/admin" : "#/ai";
+  const openPage = (nextPage: "landing" | "home" | "account" | "profile" | "seller-verification" | "admin" | "ai") => {
+    const hash = nextPage === "landing" ? "#landing" : nextPage === "home" ? "#/marketplace" : nextPage === "account" ? "#/account" : nextPage === "profile" ? "#/profile" : nextPage === "seller-verification" ? "#/seller-verification" : nextPage === "admin" ? "#/admin" : "#/ai";
     if (window.location.hash !== hash) window.location.hash = hash;
     setPage(nextPage);
     setMenuOpen(false);
@@ -400,7 +400,9 @@ function App() {
       <header className="topbar">
         <a className="brand" href="#" aria-label="SUNNET home"><span className="brand-mark" aria-hidden="true"><span/></span><span>SUNNET</span></a>
         <nav className={menuOpen ? "nav nav-open" : "nav"}>
-          {page === "home" ? <>
+          {page === "landing" ? <>
+            <button onClick={() => openPage("home")}>Marketplace</button><button onClick={() => scrollTo("landing-how")}>How it works</button><button onClick={() => {setAuthMode("register");openPage("account")}}>Start selling</button>
+          </> : page === "home" ? <>
             <button onClick={() => scrollTo("products")}>Explore</button>
             <button onClick={() => scrollTo("cart")}>Cart {cartItems.reduce((sum,item)=>sum+item.quantity,0) > 0 ? `(${cartItems.reduce((sum,item)=>sum+item.quantity,0)})` : ""}</button>
             <button onClick={() => scrollTo("how")}>How it works</button>
@@ -418,6 +420,12 @@ function App() {
           <button className="icon-btn mobile-menu" aria-label="Toggle navigation" onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X/> : <Menu/>}</button>
         </div>
       </header>
+
+      {page === "landing" && <section className="landing-page">
+        <div className="landing-visual" aria-hidden="true"><div className="landing-orbit landing-orbit-a"/><div className="landing-orbit landing-orbit-b"/><div className="landing-sunnet-mark"><span>S</span><small>BUY · SELL · GROW</small></div><span className="landing-stamp">ROOTED IN AFRICA<br/>OPEN TO THE WORLD</span><span className="landing-coordinate">06° 27 N / 03° 23 E</span><div className="landing-floating landing-floating-one"><ShoppingBag size={17}/><span><b>Discover more</b><small>Find something unexpected</small></span></div><div className="landing-floating landing-floating-two"><Globe2 size={17}/><span><b>Trade without borders</b><small>Local roots. Global reach.</small></span></div></div>
+        <div className="landing-copy"><div className="eyebrow"><span className="pulse"/> THE NEW WAY TO MOVE COMMERCE</div><p className="landing-kicker">BUY. SELL. ADVERTISE. GROW.</p><h1>Your world.<br/>Your market.<br/><em>More possibility.</em></h1><p className="landing-description">Discover good finds, build your business and connect with a marketplace made for the way Africa moves — with room for the whole world.</p><div className="landing-actions"><button className="button" onClick={() => openPage("home")}>Explore marketplace <ArrowRight size={17}/></button><button className="landing-secondary" onClick={() => {setAuthMode("register");openPage("account")}}>Create your account <ArrowRight size={16}/></button></div><div className="landing-proof"><span><i/> ONE ACCOUNT FOR BUYING & SELLING</span><span>STARTING IN NIGERIA · GOING GLOBAL</span></div></div>
+        <div className="landing-bottom" id="landing-how"><span>01 / DISCOVER</span><span>02 / SELL</span><span>03 / ADVERTISE</span><span>04 / GROW</span></div>
+      </section>}
 
       <section className="hero">
         <div className="hero-grid" aria-hidden="true"/><div className="hero-kente" aria-hidden="true"><i/><i/><i/><i/><i/><i/></div>
