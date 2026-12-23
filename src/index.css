@@ -466,3 +466,7 @@ main[data-page="account"] .account-intro{position:sticky;top:100px}
 main[data-page="account"] .account-intro h2{font-size:clamp(38px,5vw,60px);line-height:1.02;letter-spacing:-.055em}
 main[data-page="account"] .auth-card{width:100%;max-width:760px}
 @media(max-width:760px){main[data-page="account"] .account-section{grid-template-columns:1fr;min-height:0;padding:34px 18px 56px}main[data-page="account"] .account-intro{position:static}main[data-page="account"] .account-intro h2{font-size:40px}}
+
+
+/* Account entry lives in a true slide-in navigation drawer on mobile. */
+@media(max-width:900px){.topbar{z-index:1500}.nav.nav-open{position:fixed;top:0;right:0;left:auto;bottom:0;width:min(86vw,350px);height:100dvh;z-index:1600;padding:92px 24px 30px;border:1px solid var(--line);border-right:0;border-radius:24px 0 0 24px;background:var(--card);box-shadow:-24px 0 80px #0009;overflow-y:auto;gap:22px}.nav.nav-open button{padding:11px 4px;text-align:left;font-size:14px;border-bottom:1px solid var(--line)}}
