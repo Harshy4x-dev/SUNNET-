@@ -359,6 +359,16 @@ function App() {
 
       <div className="marquee"><div className="marquee-track">{["LAGOS","NAIROBI","ACCRA","LONDON","CAPE TOWN","DUBAI","KIGALI","TORONTO","DAKAR","NEW YORK","CAIRO","PARIS"].map(city => <span key={city}>{city}<i className="marquee-separator" aria-hidden="true"/></span>)}</div></div>
 
+      <section className="market-pulse-section" aria-label="Marketplace activity">
+        <div className="market-pulse-head"><div><div className="eyebrow">A LIVE LOOK AT YOUR MARKET</div><h2>Every market has<br/><em>its own rhythm.</em></h2><p>Explore the marketplace as it grows in {selectedCountry}.</p></div><span className="market-pulse-live"><i/> MARKET SNAPSHOT</span></div>
+        <div className="market-pulse-grid">
+          <article><span className="pulse-number">{products.length.toLocaleString()}</span><span className="pulse-label">APPROVED FINDS</span><p>Products currently available to explore.</p></article>
+          <article><span className="pulse-number">{new Set(products.map(product=>product.categoryId)).size.toString().padStart(2,"0")}</span><span className="pulse-label">CATEGORIES ACTIVE</span><p>Different corners of the market represented.</p></article>
+          <article><span className="pulse-number">{new Set(products.map(product=>product.city.trim().toLowerCase()).filter(Boolean)).size.toString().padStart(2,"0")}</span><span className="pulse-label">SELLER LOCATIONS</span><p>Locations represented by approved listings.</p></article>
+        </div>
+        <div className="market-pulse-bottom"><span>Numbers update from approved listings in this selected market.</span><button className="text-link" onClick={()=>scrollTo("products")}>Explore the listings <ArrowRight size={15}/></button></div>
+      </section>
+
       <section className="section" id="explore">
         <div className="section-heading"><div><div className="eyebrow">YOUR WORLD, IN ONE PLACE</div><h2>Explore what's <em>possible.</em></h2><p>From everyday essentials to your next big find, start somewhere good.</p></div><a className="text-link" href="#categories">Browse categories <ArrowRight size={16}/></a></div>
         <div className="category-grid" id="categories">{categories.map(([name,desc,id],i) => { const CategoryIcon = categoryIcons[id as keyof typeof categoryIcons] ?? Shapes; return <a className="category-card" href="#products" onClick={() => setActiveCategory(id)} key={id}><span className="category-symbol"><CategoryIcon size={29} strokeWidth={1.6} aria-hidden="true"/></span><span className="category-index">0{i+1}</span><h3>{name}</h3><p>{desc}</p><ArrowRight className="category-arrow" size={18}/></a>; })}</div>
