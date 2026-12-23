@@ -36,6 +36,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const iso = (value: any) => value?.toDate?.()?.toISOString?.() ?? null;
         return { id: doc.id, ...data, createdAt: iso(data.createdAt), updatedAt: iso(data.updatedAt),
           paidAt: iso(data.paidAt), deliveredAt: iso(data.deliveredAt),
+          buyerReview: data.buyerReview ? { ...data.buyerReview, createdAt: iso(data.buyerReview.createdAt) } : null,
           trackingLocation: data.trackingLocation ? { ...data.trackingLocation, updatedAt: iso(data.trackingLocation.updatedAt) } : null,
           deliveryLocation: data.deliveryLocation ?? null,
           trackingEvents: Array.isArray(data.trackingEvents) ? data.trackingEvents.map((event: any) => ({ ...event, at: iso(event.at) })) : [] };
@@ -67,6 +68,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (!validPoint(body?.location)) throw new Error("A valid GPS location is required.");
         if (!["dispatched", "out_for_delivery"].includes(String(order.status))) throw new Error("Location sharing is available after dispatch.");
         transaction.update(orderRef, { trackingLocation: { lat: Number(body.location.lat), lng: Number(body.location.lng), updatedAt: now }, updatedAt: now });
+        return;
+      }
+      if (action === "submit_review") {
+        if (order.buyerUid !== user.uid) throw new Error("Only the buyer can review this order.");
+        if (String(order.status) !== "delivered") throw new Error("You can review this seller after delivery.");
+        if (order.buyerReview) throw new Error("A review has already been submitted for this order.");
+        const rating = Number(body?.rating);
+        const comment = String(body?.comment ?? "").trim();
+        if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new Error("Choose a rating from 1 to 5 stars.");
+        if (comment.length > 500) throw new Error("Your review must be 500 characters or fewer.");
+        transaction.update(orderRef, { buyerReview: { buyerUid: user.uid, rating, comment, createdAt: new Date() }, updatedAt: now });
         return;
       }
       if (action === "update_status") {
