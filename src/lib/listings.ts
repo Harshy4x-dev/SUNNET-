@@ -74,7 +74,7 @@ import { marketplaceCategories } from "../data/categories";
 
 export interface CreateListingInput {
   title: string; description: string; categoryId: string; priceAmountMinor: number;
-  inventoryCount: number; condition: "new" | "used" | "refurbished"; city: string; images: File[];
+  inventoryCount: number; condition: "new" | "used" | "refurbished"; city: string; images: File[]; countryCode: string; currency: string;
 }
 
 export async function createProductListing(uid: string, input: CreateListingInput): Promise<string> {
@@ -84,6 +84,8 @@ export async function createProductListing(uid: string, input: CreateListingInpu
     throw new Error("Seller verification is required before submitting product listings.");
   }
   if (!marketplaceCategories.some(category => category.id === input.categoryId)) throw new Error("Choose a valid category.");
+  if (!/^[A-Z]{2}$/.test(input.countryCode) || !/^[A-Z]{3}$/.test(input.currency)) throw new Error("Choose a valid marketplace country and currency.");
+  if (String(seller.data().countryCode ?? "NG") !== input.countryCode) throw new Error("Your account country changed. Refresh and try again.");
   if (!Number.isSafeInteger(input.priceAmountMinor) || input.priceAmountMinor < 1) throw new Error("Enter a valid product price.");
   if (!Number.isSafeInteger(input.inventoryCount) || input.inventoryCount < 1) throw new Error("Enter a valid stock quantity.");
   if (input.images.length < 1 || input.images.length > 5) throw new Error("Upload between 1 and 5 product images.");
@@ -99,8 +101,8 @@ export async function createProductListing(uid: string, input: CreateListingInpu
   }
   const created = await addDoc(collection(db, collections.listings), {
     sellerUid: uid, title: input.title.trim(), description: input.description.trim(), categoryId: input.categoryId,
-    price: { amountMinor: input.priceAmountMinor, currency: "NGN" }, inventoryCount: input.inventoryCount,
-    condition: input.condition, imageUrls, status: "pending_review", countryCode: "NG", city: input.city.trim(),
+    price: { amountMinor: input.priceAmountMinor, currency: input.currency }, inventoryCount: input.inventoryCount,
+    condition: input.condition, imageUrls, status: "pending_review", countryCode: input.countryCode, currency: input.currency, city: input.city.trim(),
     createdAt: serverTimestamp(), updatedAt: serverTimestamp()
   });
   return created.id;
