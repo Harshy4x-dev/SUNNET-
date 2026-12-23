@@ -1,4 +1,4 @@
-import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { db } from "./firebase";
 
 export interface SellerVerificationInput {
@@ -22,13 +22,17 @@ export async function submitSellerVerification(uid: string, input: SellerVerific
   if (existing.exists() && existing.data().status === "pending") {
     throw new Error("Your seller verification request is already awaiting review.");
   }
-  await setDoc(requestRef, {
+  const payload = {
     uid,
     businessName: input.businessName.trim(),
     phone: input.phone.trim(),
     businessType: input.businessType.trim(),
     status: "pending",
-    createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
-  });
+  };
+  if (existing.exists()) {
+    await updateDoc(requestRef, payload);
+  } else {
+    await setDoc(requestRef, { ...payload, createdAt: serverTimestamp() });
+  }
 }
