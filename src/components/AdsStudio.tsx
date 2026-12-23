@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useState} from "react";import type{User}from"firebase/auth";import{Megaphone,BarChart3,Clock,ShieldCheck}from"lucide-react";
+import {useCallback,useEffect,useState} from "react";import type{User}from"firebase/auth";import{Megaphone,BarChart3,ShieldCheck}from"lucide-react";
 type Product={id:string;title:string;status?:string};type Campaign={id:string;productTitle:string;days:number;priceNaira:number;status:string;impressions?:number;clicks?:number};
 const plans=[{days:1,price:500},{days:3,price:1200},{days:7,price:2500},{days:14,price:4000},{days:30,price:6500}];
 export default function AdsStudio({user}:{user:User}){const[products,setProducts]=useState<Product[]>([]),[campaigns,setCampaigns]=useState<Campaign[]>([]),[listingId,setListingId]=useState(""),[days,setDays]=useState(7),[busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
