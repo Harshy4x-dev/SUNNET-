@@ -9,7 +9,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
   const {auth,db}=adminServices();const user=await auth.verifyIdToken(token,true);
   if(user.email_verified!==true)return res.status(403).json({error:"Verify your email first."});
   const profile=await db.collection("users").doc(user.uid).get();const p=profile.data()||{};
-  if(p.role!=="seller"||p.sellerVerification!=="verified"||p.status!=="active")return res.status(403).json({error:"Verified active sellers only."});
+  if(p.sellerVerification!=="verified"||p.status!=="active")return res.status(403).json({error:"Verified active sellers only."});
   if(req.method==="GET"){const snap=await db.collection("adCampaigns").where("sellerUid","==",user.uid).limit(50).get();return res.status(200).json({campaigns:snap.docs.map(d=>({id:d.id,...d.data()}))});}
   if(req.method!=="POST")return methodNotAllowed(res,"GET, POST");
   const body=typeof req.body==="string"?JSON.parse(req.body):req.body||{};
