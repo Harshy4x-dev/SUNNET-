@@ -67,6 +67,7 @@ function App() {
   const [passwordConfirm, setPasswordConfirm] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [resetBusy, setResetBusy] = useState(false);
+  const [resendVerificationBusy, setResendVerificationBusy] = useState(false);
   const [authMessage, setAuthMessage] = useState("");
   const [authError, setAuthError] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
@@ -138,7 +139,24 @@ function App() {
 
   useEffect(() => {
     if (!auth) return;
-    return onAuthStateChanged(auth, (nextUser) => { setUser(nextUser); setIsSunnetAdmin(false); if (nextUser?.emailVerified) { loadAdminQueue(nextUser); getSellerProfile(nextUser.uid).then(profile => { setSellerVerified(profile?.sellerVerification === "verified"); }).catch(() => { setSellerVerified(false); }); } });
+    let active = true;
+    let unsubscribe: (() => void) | undefined;
+    authPersistenceReady.then(() => {
+      if (!active) return;
+      unsubscribe = onAuthStateChanged(auth, (nextUser) => {
+        setUser(nextUser);
+        setIsSunnetAdmin(false);
+        if (nextUser?.emailVerified) {
+          loadAdminQueue(nextUser);
+          getSellerProfile(nextUser.uid).then(profile => {
+            if (active) setSellerVerified(profile?.sellerVerification === "verified");
+          }).catch(() => { if (active) setSellerVerified(false); });
+        } else {
+          setSellerVerified(false);
+        }
+      });
+    });
+    return () => { active = false; unsubscribe?.(); };
   }, []);
 
   const loadAdminQueue = async (activeUser: User) => {
@@ -295,6 +313,31 @@ function App() {
       const code = error && typeof error === "object" && "code" in error ? String((error as {code:string}).code) : "";
       setAuthError(code === "auth/user-not-found" ? "No SUNNET account was found for that email address." : code === "auth/invalid-email" ? "Enter a valid email address." : "We couldn't send the reset link. Please try again.");
     } finally { setResetBusy(false); }
+  };
+
+  const resendVerification = async () => {
+    setAuthError(""); setAuthMessage("");
+    if (!auth) { setAuthError("Authentication is not connected yet."); return; }
+    if (!email.trim() || !password) { setAuthError("Enter your email and password first so we can resend your verification link."); return; }
+    setResendVerificationBusy(true);
+    try {
+      await authPersistenceReady;
+      const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
+      if (credential.user.emailVerified) {
+        await signOut(auth);
+        setAuthMessage("This email is already verified. You can log in now.");
+      } else {
+        try {
+          await sendEmailVerification(credential.user);
+          setAuthMessage("A fresh verification link has been sent. Check your inbox and spam folder.");
+        } finally {
+          await signOut(auth);
+        }
+      }
+    } catch (error) {
+      const code = error && typeof error === "object" && "code" in error ? String((error as {code:string}).code) : "";
+      setAuthError(code === "auth/invalid-credential" || code === "auth/wrong-password" ? "The email or password is incorrect. Check your details and try again." : "We couldn't resend the verification email. Please try again.");
+    } finally { setResendVerificationBusy(false); }
   };
 
   const submitAuth = async (event: FormEvent<HTMLFormElement>) => {
@@ -482,6 +525,7 @@ function App() {
           {!firebaseConfigured && <div className="setup-note"><b>Foundation mode</b><span>Firebase config is not set. Connect the project's web app credentials to enable account actions.</span></div>}
           {authMessage && <div className="auth-message">{authMessage}</div>}
           {authError && <div className="auth-error" role="alert">{authError}</div>}
+          {authError.startsWith("Please verify your email first") && <button type="button" className="forgot-password" onClick={resendVerification} disabled={resendVerificationBusy}>{resendVerificationBusy ? "Sending verification link…" : "Resend verification email"}</button>}
           <form onSubmit={submitAuth} className="auth-form">
             {authMode==="register" && <label>Full name<input type="text" required minLength={2} autoComplete="name" value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="Your full name"/></label>}
             
