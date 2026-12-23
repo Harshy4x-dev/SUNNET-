@@ -1,0 +1,19 @@
+{
+  "name": "SUNNET — Buy. Sell. Advertise. Grow.",
+  "short_name": "SUNNET",
+  "description": "A marketplace without borders.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#08121e",
+  "theme_color": "#08121e",
+  "icons": [
+    {
+      "src": "/sunnet-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
