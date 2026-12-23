@@ -53,7 +53,6 @@ function App() {
   const [authError, setAuthError] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
   const [user, setUser] = useState<User | null>(null);
-  const [profileRole, setProfileRole] = useState<"member" | "seller" | null>(null);
   const [sellerVerified, setSellerVerified] = useState(false);
   const [listingTitle, setListingTitle] = useState("");
   const [listingDescription, setListingDescription] = useState("");
@@ -111,7 +110,7 @@ function App() {
 
   useEffect(() => {
     if (!auth) return;
-    return onAuthStateChanged(auth, (nextUser) => { setUser(nextUser); setProfileRole(null); setIsSunnetAdmin(false); if (nextUser?.emailVerified) { loadAdminQueue(nextUser); getSellerProfile(nextUser.uid).then(profile => { setProfileRole(profile?.status === "active" ? (profile?.sellerVerification === "verified" ? "seller" : "member") : null); setSellerVerified(profile?.sellerVerification === "verified"); }).catch(() => { setProfileRole(null); setSellerVerified(false); }); } });
+    return onAuthStateChanged(auth, (nextUser) => { setUser(nextUser); setIsSunnetAdmin(false); if (nextUser?.emailVerified) { loadAdminQueue(nextUser); getSellerProfile(nextUser.uid).then(profile => { setSellerVerified(profile?.sellerVerification === "verified"); }).catch(() => { setSellerVerified(false); }); } });
   }, []);
 
   const loadAdminQueue = async (activeUser: User) => {
