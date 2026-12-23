@@ -17,10 +17,17 @@ import { marketplaceCategories } from "./data/categories";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, onAuthStateChanged, signOut, type User } from "firebase/auth";
 
 const categories = marketplaceCategories.map(({ name, description, symbol }) => [name, description, symbol] as const);
+const countryCodes = ["AD","AE","AF","AG","AI","AL","AM","AO","AQ","AR","AS","AT","AU","AW","AX","AZ","BA","BB","BD","BE","BF","BG","BH","BI","BJ","BL","BM","BN","BO","BQ","BR","BS","BT","BV","BW","BY","BZ","CA","CC","CD","CF","CG","CH","CI","CK","CL","CM","CN","CO","CR","CU","CV","CW","CX","CY","CZ","DE","DJ","DK","DM","DO","DZ","EC","EE","EG","EH","ER","ES","ET","FI","FJ","FK","FM","FO","FR","GA","GB","GD","GE","GF","GG","GH","GI","GL","GM","GN","GP","GQ","GR","GS","GT","GU","GW","GY","HK","HM","HN","HR","HT","HU","ID","IE","IL","IM","IN","IO","IQ","IR","IS","IT","JE","JM","JO","JP","KE","KG","KH","KI","KM","KN","KP","KR","KW","KY","KZ","LA","LB","LC","LI","LK","LR","LS","LT","LU","LV","LY","MA","MC","MD","ME","MF","MG","MH","MK","ML","MM","MN","MO","MP","MQ","MR","MS","MT","MU","MV","MW","MX","MY","MZ","NA","NC","NE","NF","NG","NI","NL","NO","NP","NR","NU","NZ","OM","PA","PE","PF","PG","PH","PK","PL","PM","PN","PR","PS","PT","PW","PY","QA","RE","RO","RS","RU","RW","SA","SB","SC","SD","SE","SG","SH","SI","SJ","SK","SL","SM","SN","SO","SR","SS","ST","SV","SX","SY","SZ","TC","TD","TF","TG","TH","TJ","TK","TL","TM","TN","TO","TR","TT","TV","TW","TZ","UA","UG","UM","US","UY","UZ","VA","VC","VE","VG","VI","VN","VU","WF","WS","YE","YT","ZA","ZM","ZW"];
+const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
+const countries = countryCodes.map(code => ({ code, name: countryNames.of(code) ?? code })).sort((a,b) => a.name.localeCompare(b.name));
+
 
 function App() {
   const [dark, setDark] = useState(() => { const saved = localStorage.getItem("sunnet-theme"); return saved ? saved !== "light" : !window.matchMedia("(prefers-color-scheme: light)").matches; });
   const [showSplash, setShowSplash] = useState(true);
+  const [countryCode, setCountryCode] = useState(() => localStorage.getItem("sunnet-country") || "NG");
+  const [countryPickerOpen, setCountryPickerOpen] = useState(() => !localStorage.getItem("sunnet-country"));
+  const [countryDraft, setCountryDraft] = useState(() => localStorage.getItem("sunnet-country") || "NG");
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("");
@@ -79,11 +86,20 @@ function App() {
 
   useEffect(() => {
     let mounted = true;
-    getActiveListings().then(items => { if (mounted) setProducts(items); })
+    setProductsBusy(true);
+    setProductsError("");
+    getActiveListings({ countryCode }).then(items => { if (mounted) setProducts(items); })
       .catch(() => { if (mounted) setProductsError("Products could not be loaded right now. Please try again."); })
       .finally(() => { if (mounted) setProductsBusy(false); });
     return () => { mounted = false; };
-  }, []);
+  }, [countryCode]);
+
+  const chooseCountry = () => {
+    localStorage.setItem("sunnet-country", countryDraft);
+    setCountryCode(countryDraft);
+    setCountryPickerOpen(false);
+  };
+  const selectedCountry = countries.find(country => country.code === countryCode)?.name ?? "Select country";
 
   useEffect(() => {
     if (!auth) return;
@@ -250,7 +266,8 @@ function App() {
 
   return (
     <main>
-      {showSplash && <div className="sunnet-splash" role="status" aria-label="Loading SUNNET"><div className="splash-pattern" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/><i/><i/></div><div className="splash-brand"><span className="brand-mark"><span/></span><span>SUNNET</span></div><div className="splash-tagline">BUY. SELL. ADVERTISE. GROW.</div><div className="splash-line"><i/></div><p>MADE TO MOVE WITH YOU <span>✳</span></p></div>}
+      {showSplash && <div className="sunnet-splash" role="status" aria-label="Loading SUNNET"><div className="splash-pattern" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/><i/><i/></div><div className="splash-continent">✳</div><div className="splash-brand"><span className="brand-mark"><span/></span><span>SUNNET</span></div><div className="splash-tagline">BUY. SELL. ADVERTISE. GROW.</div><div className="splash-line"><i/></div><p>ROOTED IN AFRICA. OPEN TO THE WORLD.</p></div>}
+      {countryPickerOpen && <div className="country-overlay" role="dialog" aria-modal="true" aria-labelledby="country-title"><div className="country-dialog"><div className="country-ornament">✳</div><div className="eyebrow">WELCOME TO SUNNET</div><h2 id="country-title">Where are you <em>shopping from?</em></h2><p>Choose your country to see the marketplace, sellers and offers relevant to your location. You can change this anytime.</p><label className="country-select-label">YOUR COUNTRY<select value={countryDraft} onChange={event => setCountryDraft(event.target.value)}>{countries.map(country => <option key={country.code} value={country.code}>{country.name}</option>)}</select></label><button className="button country-confirm" onClick={chooseCountry}>Continue to SUNNET <ArrowRight size={16}/></button><small>One SUNNET account. A world of possibilities.</small></div></div>}
       <header className="topbar">
         <a className="brand" href="#" aria-label="SUNNET home"><span className="brand-mark" aria-hidden="true"><span/></span><span>SUNNET</span></a>
         <nav className={menuOpen ? "nav nav-open" : "nav"}>
@@ -261,7 +278,7 @@ function App() {
           <button onClick={() => scrollTo("story")}>Our story</button>
         </nav>
         <div className="top-actions">
-          <button className="icon-btn" aria-label="Toggle theme" onClick={() => setDark(!dark)}>{dark ? <Sun size={18}/> : <Moon size={18}/>}</button>
+          <button className="country-nav" onClick={() => {setCountryDraft(countryCode);setCountryPickerOpen(true);}}><Globe2 size={15}/><span>{selectedCountry}</span></button><button className="icon-btn" aria-label="Toggle theme" onClick={() => setDark(!dark)}>{dark ? <Sun size={18}/> : <Moon size={18}/>}</button>
           {user ? <button className="login-link user-link" onClick={() => scrollTo("account")}><UserRound size={15}/> {user.email}</button> : <button className="login-link" onClick={() => {setAuthMode("login");scrollTo("account")}}>Log in</button>}
           <button className="button button-small" onClick={() => {setAuthMode("register");scrollTo("account")}}>Get started <ArrowRight size={15}/></button>
           {user && <button className="icon-btn" aria-label="Sign out" onClick={() => auth && signOut(auth)}><LogOut size={17}/></button>}
@@ -270,10 +287,10 @@ function App() {
       </header>
 
       <section className="hero">
-        <div className="hero-grid" aria-hidden="true"/>
+        <div className="hero-grid" aria-hidden="true"/><div className="hero-kente" aria-hidden="true"><i/><i/><i/><i/><i/><i/></div>
         <div className="hero-glow" aria-hidden="true"/>
         <div className="hero-copy">
-          <div className="eyebrow"><span className="pulse"/> SYSTEM ONLINE <span className="eyebrow-sep">·</span> A MARKETPLACE WITHOUT BORDERS</div>
+          <div className="eyebrow"><span className="pulse"/> {selectedCountry.toUpperCase()} MARKETPLACE <span className="eyebrow-sep">·</span> ROOTED IN AFRICA, OPEN TO THE WORLD</div>
           <h1>Find more.<br/><span>Sell more.</span><br/>Go further.</h1>
           <p className="hero-sub">Your next find, your next customer, your next opportunity — all in one place.</p>
           <form className="searchbar" onSubmit={(e) => { e.preventDefault(); scrollTo("products"); }}>
@@ -286,7 +303,7 @@ function App() {
         </div>
         <div className="hero-visual">
           <div className="orbit orbit-one"/><div className="orbit orbit-two"/>
-          <div className="visual-core"><span className="core-ring">S</span><span className="core-caption">BUY · SELL · GROW</span></div>
+          <div className="visual-core"><span className="core-ring">S</span><span className="core-caption">BUY · SELL · GROW</span><span className="core-africa">✳</span></div>
           <div className="float-card float-top"><Globe2/><div><b>Lagos ↔ The world</b><small>Local roots. Global reach.</small></div></div>
           <div className="float-card float-bottom"><ShoppingBag/><div><b>Your next discovery</b><small>One marketplace. More possibility.</small></div></div>
           <div className="visual-coordinate">06° 27' N&nbsp; / &nbsp;03° 23' E</div>
@@ -301,13 +318,13 @@ function App() {
       </section>
 
       <section className="section products-section" id="products">
-        <div className="section-heading"><div><div className="eyebrow">THE MARKETPLACE</div><h2>Discover your <em>next find.</em></h2><p>Explore products approved for the SUNNET marketplace.</p></div><div className="product-tools"><label className="product-filter-label">CATEGORY<select value={activeCategory} onChange={event => setActiveCategory(event.target.value)}><option value="">All categories</option>{marketplaceCategories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label><button className="text-link" onClick={() => {setActiveCategory("");setQuery("");}}>Clear filters</button></div></div>
+        <div className="section-heading"><div><div className="eyebrow">THE MARKETPLACE</div><h2>Discover your <em>next find.</em></h2><p>Explore approved products available in {selectedCountry}.</p></div><div className="product-tools"><label className="product-filter-label">CATEGORY<select value={activeCategory} onChange={event => setActiveCategory(event.target.value)}><option value="">All categories</option>{marketplaceCategories.map(category => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label><button className="text-link" onClick={() => {setActiveCategory("");setQuery("");}}>Clear filters</button></div></div>
         {query.trim() && <p className="results-note">Showing matches for “{query.trim()}”</p>}
         {productsError && <div className="auth-error" role="alert">{productsError}</div>}
         {productsBusy ? <div className="products-empty">Loading marketplace listings…</div> : visibleProducts.length === 0 ? <div className="products-empty"><ShoppingBag size={28}/><h3>{products.length ? "No products match those filters." : "The marketplace is getting ready."}</h3><p>{products.length ? "Try another search or clear your category filter." : "New products will appear here after seller verification and review."}</p><button className="button button-small" onClick={() => {setActiveCategory("");setQuery("");}}>Explore all products</button></div> :
           <div className="product-grid">{visibleProducts.map(product => <article className="product-card" key={product.id}><div className="product-image">{product.imageUrls[0] ? <img src={product.imageUrls[0]} alt={product.title} loading="lazy"/> : <div className="product-image-placeholder"><ShoppingBag size={30}/></div>}<span className="product-condition">{product.condition}</span><button className={wishlistIds.includes(product.id) ? "wishlist-button saved" : "wishlist-button"} aria-label={wishlistIds.includes(product.id) ? "Remove from wishlist" : "Add to wishlist"} onClick={() => saveProduct(product.id)} disabled={shoppingBusy}><Heart size={17} fill={wishlistIds.includes(product.id) ? "currentColor" : "none"}/></button></div><div className="product-card-body"><span className="product-category">{marketplaceCategories.find(category => category.id === product.categoryId)?.name ?? "Marketplace"}</span><h3>{product.title}</h3><p className="product-description">{product.description}</p><div className="product-card-bottom"><strong>{new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(product.price.amountMinor / 100)}</strong><span>{product.city}</span></div><small className="product-stock">{product.inventoryCount} available</small><button className="button add-cart-button" onClick={() => addProduct(product.id)} disabled={shoppingBusy || product.inventoryCount < 1}><ShoppingBag size={15}/> Add to cart</button></div></article>)}</div>}
         {shoppingMessage && <div className="auth-message">{shoppingMessage}</div>}{shoppingError && <div className="auth-error" role="alert">{shoppingError}</div>}
-        <div className="marketplace-foot"><span>Showing up to 60 recently approved products in Nigeria.</span><button className="text-link" onClick={() => getActiveListings().then(setProducts).catch(() => setProductsError("Could not refresh listings."))}>Refresh listings <ArrowRight size={15}/></button></div>
+        <div className="marketplace-foot"><span>Showing up to 60 recently approved products in {selectedCountry}.</span><button className="text-link" onClick={() => getActiveListings({ countryCode }).then(setProducts).catch(() => setProductsError("Could not refresh listings."))}>Refresh listings <ArrowRight size={15}/></button></div>
       </section>
 
       <section className="section cart-section" id="cart">
