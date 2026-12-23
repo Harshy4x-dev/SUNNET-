@@ -384,3 +384,22 @@ main[data-page="ai"] > footer{display:none!important}
 .compare-table thead th:first-child{color:var(--muted,#9aa8b6);font-size:10px;letter-spacing:.1em}
 .compare-table thead th button{margin-left:8px;border:0;background:transparent;color:var(--muted,#9aa8b6);font-size:18px;cursor:pointer}
 @media(max-width:600px){.compare-panel{border-radius:18px}.compare-table th,.compare-table td{padding:11px 9px;font-size:12px}}
+
+
+/* Recently explored products — lightweight discovery trail */
+.recently-viewed-panel{margin:28px 0;padding:clamp(16px,3vw,26px);border:1px solid var(--line,rgba(255,255,255,.12));border-radius:24px;background:linear-gradient(135deg,rgba(249,160,8,.055),rgba(31,122,90,.045))}
+.recently-viewed-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
+.recently-viewed-heading h3{font-size:clamp(22px,3vw,30px);margin:8px 0;letter-spacing:-.04em}
+.recently-viewed-heading h3 em{font-style:normal;color:var(--accent,#f9a008)}
+.recently-viewed-heading p{font-size:12px;color:var(--muted,#9aa8b6);margin:0}
+.recently-viewed-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}
+.recently-viewed-card{min-width:0;display:flex;gap:11px;padding:11px;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:15px;background:var(--surface,rgba(255,255,255,.025))}
+.recently-viewed-image{width:68px;height:68px;flex:0 0 68px;display:grid;place-items:center;overflow:hidden;border-radius:10px;background:var(--soft,rgba(255,255,255,.04));color:var(--muted)}
+.recently-viewed-image img{width:100%;height:100%;object-fit:cover}
+.recently-viewed-copy{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}
+.recently-viewed-copy b{font-size:11px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.recently-viewed-copy strong{font-size:12px;color:var(--accent,#f9a008)}
+.recently-viewed-copy small{font-size:10px;color:var(--muted,#9aa8b6)}
+.recently-viewed-copy button{margin-top:4px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--text,inherit);font-size:10px;font-weight:700;cursor:pointer}
+@media(max-width:850px){.recently-viewed-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.recently-viewed-grid{grid-template-columns:1fr}.recently-viewed-card{padding:9px}.recently-viewed-heading{gap:8px;flex-direction:column}}
