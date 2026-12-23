@@ -44,6 +44,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse) {
       const listing=await db.collection("listings").doc(cartItem.id).get();
       const data=listing.data();
       if(!listing.exists||data?.status!=="active"||!Number.isSafeInteger(quantity)||quantity<1||quantity>Number(data.inventoryCount??0)) return res.status(409).json({error:"A product in your cart is unavailable or has insufficient stock. Refresh your cart and try again."});
+      if(String(data.sellerUid??"")===buyer.uid) return res.status(409).json({error:"You cannot purchase your own listing."});
       const listingCountry=String(data.countryCode??"NG");
       const itemCurrency=String(data.price?.currency??"NGN");
       if(listingCountry!==buyerCountry) return res.status(409).json({error:"Your cart contains a product from another country. Change your marketplace country or remove that item."});
