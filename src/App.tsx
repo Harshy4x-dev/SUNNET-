@@ -300,8 +300,8 @@ function App() {
 
   return (
     <main data-page={page}>
-      {showSplash && <div className="sunnet-splash" role="status" aria-label="Loading SUNNET"><div className="splash-pattern" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/><i/><i/></div><div className="splash-continent">✳</div><div className="splash-brand"><span className="brand-mark"><span/></span><span>SUNNET</span></div><div className="splash-tagline">BUY. SELL. ADVERTISE. GROW.</div><div className="splash-line"><i/></div><p>ROOTED IN AFRICA. OPEN TO THE WORLD.</p></div>}
-      {countryPickerOpen && <div className="country-overlay" role="dialog" aria-modal="true" aria-labelledby="country-title"><div className="country-dialog"><div className="country-ornament">✳</div><div className="eyebrow">WELCOME TO SUNNET</div><h2 id="country-title">Where are you <em>shopping from?</em></h2><p>Choose your country to see the marketplace, sellers and offers relevant to your location. You can change this anytime.</p><label className="country-select-label">YOUR COUNTRY<select value={countryDraft} onChange={event => setCountryDraft(event.target.value)}>{countries.map(country => <option key={country.code} value={country.code}>{country.name}</option>)}</select></label><button className="button country-confirm" onClick={chooseCountry}>Continue to SUNNET <ArrowRight size={16}/></button><small>One SUNNET account. A world of possibilities.</small></div></div>}
+      {showSplash && <div className="sunnet-splash" role="status" aria-label="Loading SUNNET"><div className="splash-pattern" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/><i/><i/></div><div className="splash-continent" aria-hidden="true"><span className="sunnet-geo-mark"/></div><div className="splash-brand"><span className="brand-mark"><span/></span><span>SUNNET</span></div><div className="splash-tagline">BUY. SELL. ADVERTISE. GROW.</div><div className="splash-line"><i/></div><p>ROOTED IN AFRICA. OPEN TO THE WORLD.</p></div>}
+      {countryPickerOpen && <div className="country-overlay" role="dialog" aria-modal="true" aria-labelledby="country-title"><div className="country-dialog"><div className="country-ornament" aria-hidden="true"><span className="sunnet-geo-mark"/></div><div className="eyebrow">WELCOME TO SUNNET</div><h2 id="country-title">Where are you <em>shopping from?</em></h2><p>Choose your country to see the marketplace, sellers and offers relevant to your location. You can change this anytime.</p><label className="country-select-label">YOUR COUNTRY<select value={countryDraft} onChange={event => setCountryDraft(event.target.value)}>{countries.map(country => <option key={country.code} value={country.code}>{country.name}</option>)}</select></label><button className="button country-confirm" onClick={chooseCountry}>Continue to SUNNET <ArrowRight size={16}/></button><small>One SUNNET account. A world of possibilities.</small></div></div>}
       <header className="topbar">
         <a className="brand" href="#" aria-label="SUNNET home"><span className="brand-mark" aria-hidden="true"><span/></span><span>SUNNET</span></a>
         <nav className={menuOpen ? "nav nav-open" : "nav"}>
@@ -338,14 +338,14 @@ function App() {
         </div>
         <div className="hero-visual">
           <div className="orbit orbit-one"/><div className="orbit orbit-two"/>
-          <div className="visual-core"><span className="core-ring">S</span><span className="core-caption">BUY · SELL · GROW</span><span className="core-africa">✳</span></div>
+          <div className="visual-core"><span className="core-ring">S</span><span className="core-caption">BUY · SELL · GROW</span><span className="core-africa" aria-hidden="true"><span className="sunnet-geo-mark"/></span></div>
           <div className="float-card float-top"><Globe2/><div><b>Lagos ↔ The world</b><small>Local roots. Global reach.</small></div></div>
           <div className="float-card float-bottom"><ShoppingBag/><div><b>Your next discovery</b><small>One marketplace. More possibility.</small></div></div>
           <div className="visual-coordinate">06° 27' N&nbsp; / &nbsp;03° 23' E</div>
         </div>
       </section>
 
-      <div className="marquee"><div className="marquee-track">{["LAGOS","NAIROBI","ACCRA","LONDON","CAPE TOWN","DUBAI","KIGALI","TORONTO","DAKAR","NEW YORK","CAIRO","PARIS"].map(city => <span key={city}>{city}<i>✳</i></span>)}</div></div>
+      <div className="marquee"><div className="marquee-track">{["LAGOS","NAIROBI","ACCRA","LONDON","CAPE TOWN","DUBAI","KIGALI","TORONTO","DAKAR","NEW YORK","CAIRO","PARIS"].map(city => <span key={city}>{city}<i className="marquee-separator" aria-hidden="true"/></span>)}</div></div>
 
       <section className="section" id="explore">
         <div className="section-heading"><div><div className="eyebrow">YOUR WORLD, IN ONE PLACE</div><h2>Explore what's <em>possible.</em></h2><p>From everyday essentials to your next big find, start somewhere good.</p></div><a className="text-link" href="#categories">Browse categories <ArrowRight size={16}/></a></div>
