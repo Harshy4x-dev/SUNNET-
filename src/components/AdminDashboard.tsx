@@ -4,6 +4,8 @@ import { ArrowLeft, RefreshCw, ShieldCheck, Store, PackageCheck, Wallet, Clock3,
 
 type RecordItem = Record<string, unknown> & { id: string };
 type Withdrawal = { id:string; uid:string; amountMinor:number; accountName:string; accountNumber:string; bankCode:string; status:string; createdAt:string|null };
+type PaymentReview = { id:string; txRef:string; totalMinor:number; paymentMethod:"bank_transfer"|"cash_on_delivery"; buyerEmail?:string; items:Array<{title:string;quantity:number}>; createdAt:string|null };
+type AdminOrder = { id:string; title:string; quantity:number; totalDue:{amountMinor:number}|null; paymentMethod:string; buyerUid:string; sellerUid:string; status:string; paymentStatus:string; createdAt:string|null };
 type Tab = "overview" | "orders" | "sellers" | "listings" | "payments" | "wallet";
 const money = (minor:number) => new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(minor/100);
 
