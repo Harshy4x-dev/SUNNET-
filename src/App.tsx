@@ -354,7 +354,8 @@ function App() {
       await reload(refreshed);
       await ensureUserProfile(refreshed);
       setUser(refreshed); setOtpCode(""); setOtpCooldown(0);
-      setAuthMessage("Your email is verified. Welcome to SUNNET.");
+      setAuthMessage("Your email is verified. Complete your profile to personalise your SUNNET account.");
+      openPage("profile");
     } catch (error) { setAuthError(error instanceof Error ? error.message : "We couldn't verify your code. Please try again."); }
     finally { setOtpBusy(false); }
   };
