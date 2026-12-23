@@ -15,7 +15,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse) {
     const decoded=await auth.verifyIdToken(token,true);
     if(decoded.email_verified!==true) return res.status(403).json({error:"Verify your email to use SUNNET AI."});
     const profile=await db.collection("users").doc(decoded.uid).get();
-    if(!profile.exists||profile.data()?.status!=="active"||profile.data()?.role!=="seller"||profile.data()?.sellerVerification!=="verified") return res.status(403).json({error:"SUNNET AI Business Studio is available to verified sellers."});
+    if(!profile.exists||profile.data()?.status!=="active"||profile.data()?.sellerVerification!=="verified") return res.status(403).json({error:"SUNNET AI Business Studio is available to verified sellers."});
     const body=parse(req.body);
     const mode=String(body.mode??"");
     const prompt=String(body.prompt??"").trim().slice(0,3000);
