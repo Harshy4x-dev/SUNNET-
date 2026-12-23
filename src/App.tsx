@@ -313,6 +313,7 @@ function App() {
     if (!user) return;
     setVerificationError(""); setVerificationMessage(""); setVerificationBusy(true);
     try {
+      await ensureUserProfile(user);
       await submitSellerVerification(user.uid, { businessName, phone: businessPhone, businessType });
       setVerificationMessage("Your seller verification request has been submitted. SUNNET will review it before granting verified status.");
     } catch (error) {
@@ -553,8 +554,8 @@ function App() {
 
       <section className="story-section" id="story"><div className="eyebrow">ROOTED HERE. OPEN TO EVERYWHERE.</div><h2>Commerce should<br/>move <em>everyone forward.</em></h2><p>Born with an African perspective and built for a world of possibilities. SUNNET brings buyers, sellers and businesses closer — starting in Nigeria and growing beyond borders.</p><div className="story-tag"><Globe2 size={16}/> NIGERIA FIRST · INTERNATIONAL READY</div></section>
 
-      {page === "account" && <section className="account-section standalone-page" id="account">
-        <div className="account-intro"><button className="text-link" onClick={() => openPage("home")}>← Back to marketplace</button><div className="eyebrow">{user && !user.emailVerified ? "EMAIL VERIFICATION" : user ? "ACCOUNT SESSION" : "YOUR NEXT MOVE"}</div><h2>{user && !user.emailVerified ? "One last step." : user ? "Welcome back." : "Ready to make"}<br/><em>{user && !user.emailVerified ? "Verify your email." : user ? "You're signed in." : "something happen?"}</em></h2><p>{user && !user.emailVerified ? "Enter the code we sent to your inbox." : user ? user.email : "Create your SUNNET account to get ready for marketplace access."}</p></div>
+      {page === "account" && <section className={`account-section standalone-page ${user?.emailVerified ? "account-profile-mode" : ""}`} id="account">
+        <div className={`account-intro ${user?.emailVerified ? "account-intro-hidden" : ""}`}><button className="text-link" onClick={() => openPage("home")}>← Back to marketplace</button><div className="eyebrow">{user && !user.emailVerified ? "EMAIL VERIFICATION" : user ? "ACCOUNT SESSION" : "YOUR NEXT MOVE"}</div><h2>{user && !user.emailVerified ? "One last step." : user ? "Welcome back." : "Ready to make"}<br/><em>{user && !user.emailVerified ? "Verify your email." : user ? "You're signed in." : "something happen?"}</em></h2><p>{user && !user.emailVerified ? "Enter the code we sent to your inbox." : user ? user.email : "Create your SUNNET account to get ready for marketplace access."}</p></div>
         {user && !user.emailVerified ? (
         <div className="auth-card sunnet-otp-card">
           <div className="otp-emblem"><ShieldCheck size={26}/></div>
@@ -570,7 +571,7 @@ function App() {
           <button type="button" className="forgot-password" onClick={async()=>{if(auth)await signOut(auth);setOtpCode("");setOtpCooldown(0);setAuthError("");setAuthMode("login");}}>Use another account</button>
         </div>
         ) : user ? (
-        <div className="auth-card auth-success"><ShieldCheck size={30}/>
+        <div className="auth-card auth-success account-profile-main"><div className="account-profile-welcome"><div className="eyebrow">YOUR SUNNET SPACE</div><h2>Welcome back, <em>{user.displayName?.trim() || user.email?.split("@")[0] || "there"}.</em></h2><p>Your profile, shopping and selling activity — all in one place.</p></div><Suspense fallback={<div className="component-loading">Loading your profile…</div>}><ProfilePanel user={user}/></Suspense><ShieldCheck size={30}/>
           {isSunnetAdmin && <section className="admin-moderation" hidden={accountTab!=="overview"}>
             <div className="admin-heading"><div><div className="eyebrow">CONTROL CENTRE</div><h3>Moderation queue</h3><p>Review seller applications and products before they go live.</p></div><button className="button button-small" onClick={() => loadAdminQueue(user)}>Refresh queue</button></div>
             {adminMessage && <div className="auth-message">{adminMessage}</div>}
