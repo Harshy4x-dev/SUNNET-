@@ -682,3 +682,94 @@ main[data-page="profile"] .profile-page{
 .account-profile-main .sunnet-profile{width:100%;max-width:none;margin:0 0 30px;padding:clamp(22px,3vw,38px);border-radius:22px;background:color-mix(in srgb,var(--soft) 90%,transparent)}
 .account-profile-main .sunnet-profile-heading{margin-bottom:26px}
 @media(max-width:680px){.account-profile-mode{width:calc(100% - 16px)!important;margin:12px auto 30px!important}.account-profile-main{padding:18px 12px!important}.account-profile-welcome{padding:4px 5px}.account-profile-main .sunnet-profile{padding:20px 14px}}
+
+
+/* Account dashboard — use the full page instead of the old split auth layout. */
+main[data-page="account"] .account-section.account-profile-mode{
+  display:block!important;
+  width:100%!important;
+  max-width:none!important;
+  min-height:calc(100svh - 76px)!important;
+  margin:0!important;
+  padding:clamp(24px,4vw,58px) clamp(16px,5vw,88px) 72px!important;
+  border:0!important;
+  border-radius:0!important;
+  grid-template-columns:1fr!important;
+  gap:0!important;
+  align-items:stretch!important;
+}
+main[data-page="account"] .account-profile-mode .account-profile-main{
+  display:block!important;
+  width:100%!important;
+  max-width:none!important;
+  min-height:calc(100svh - 180px);
+  margin:0!important;
+  padding:clamp(20px,3vw,42px)!important;
+  border:1px solid var(--line)!important;
+  border-radius:26px!important;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--card) 94%,transparent),color-mix(in srgb,var(--soft) 88%,transparent))!important;
+  box-shadow:0 24px 80px #0003!important;
+  overflow:visible!important;
+  text-align:left!important;
+}
+main[data-page="account"] .account-profile-mode .account-profile-welcome{
+  max-width:none!important;
+  margin:0 0 30px!important;
+  padding:0 0 24px!important;
+  border-bottom:1px solid var(--line);
+}
+main[data-page="account"] .account-profile-mode .sunnet-profile{
+  display:block!important;
+  width:100%!important;
+  max-width:none!important;
+  min-height:0!important;
+  margin:0 0 32px!important;
+  padding:clamp(22px,3vw,42px)!important;
+  border:1px solid var(--line)!important;
+  border-radius:22px!important;
+  background:color-mix(in srgb,var(--bg) 42%,var(--soft))!important;
+}
+main[data-page="account"] .account-profile-mode .sunnet-profile-heading{
+  display:flex!important;
+  justify-content:space-between!important;
+  gap:24px!important;
+  margin-bottom:30px!important;
+}
+main[data-page="account"] .account-profile-mode .sunnet-profile-heading>div:first-child{flex:1}
+main[data-page="account"] .account-profile-mode .profile-avatar{width:124px!important;height:124px!important;flex-basis:124px!important}
+main[data-page="account"] .account-profile-mode .auth-form{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:22px!important;
+}
+main[data-page="account"] .account-profile-mode .auth-form>label{min-width:0}
+main[data-page="account"] .account-profile-mode .auth-form .profile-photo-picker,
+main[data-page="account"] .account-profile-mode .auth-form .auth-submit{grid-column:1/-1!important}
+main[data-page="account"] .account-profile-mode .auth-form input{width:100%;min-height:54px}
+main[data-page="account"] .account-profile-mode .account-dashboard-nav{
+  display:flex;flex-wrap:wrap;gap:10px;margin:0 0 24px;
+}
+main[data-page="account"] .account-profile-mode .account-tab-content{
+  width:100%;max-width:none;padding:clamp(20px,3vw,36px);
+  border:1px solid var(--line);border-radius:20px;background:color-mix(in srgb,var(--soft) 82%,transparent);
+}
+@media(max-width:680px){
+  main[data-page="account"] .account-section.account-profile-mode{
+    width:100%!important;min-height:calc(100svh - 64px)!important;
+    margin:0!important;padding:18px 12px 36px!important;
+  }
+  main[data-page="account"] .account-profile-mode .account-profile-main{
+    min-height:0;padding:20px 13px!important;border-radius:20px!important;
+  }
+  main[data-page="account"] .account-profile-mode .account-profile-welcome{margin-bottom:22px!important;padding:0 3px 20px!important}
+  main[data-page="account"] .account-profile-mode .account-profile-welcome h2{font-size:clamp(29px,8vw,39px)!important}
+  main[data-page="account"] .account-profile-mode .sunnet-profile{padding:21px 14px!important;margin-bottom:22px!important}
+  main[data-page="account"] .account-profile-mode .sunnet-profile-heading{align-items:center!important;gap:12px!important;margin-bottom:23px!important}
+  main[data-page="account"] .account-profile-mode .sunnet-profile-heading h3{font-size:25px!important}
+  main[data-page="account"] .account-profile-mode .profile-avatar{width:82px!important;height:82px!important;flex-basis:82px!important}
+  main[data-page="account"] .account-profile-mode .auth-form{grid-template-columns:1fr!important;gap:16px!important}
+  main[data-page="account"] .account-profile-mode .auth-form .profile-photo-picker,
+  main[data-page="account"] .account-profile-mode .auth-form .auth-submit{grid-column:1!important}
+  main[data-page="account"] .account-profile-mode .account-dashboard-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  main[data-page="account"] .account-profile-mode .account-tab-content{padding:18px 13px}
+}
