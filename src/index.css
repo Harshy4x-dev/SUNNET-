@@ -294,3 +294,8 @@ main[data-page="ai"] > footer{display:none!important}
 .transfer-instructions>small{display:block;color:var(--muted);font-size:11px;line-height:1.6}
 
 .admin-order-status{align-self:center;white-space:nowrap;border:1px solid var(--line);border-radius:30px;padding:7px 10px;font-size:10px;color:var(--muted);text-transform:capitalize}
+
+/* Performance: defer off-screen sections and keep lazy modules visually stable. */
+.section,.how-section,.story-section,.business-section,.cart-section,.account-section{content-visibility:auto;contain-intrinsic-size:auto 700px}
+.component-loading{min-height:72px;display:grid;place-items:center;color:var(--muted);font-size:12px;border:1px solid var(--line);border-radius:12px;margin:12px 0;padding:16px}
+.product-image img{content-visibility:auto; contain-intrinsic-size:220px 210px}
