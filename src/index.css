@@ -476,3 +476,15 @@ main[data-page="account"] .auth-card{width:100%;max-width:760px}
 main[data-page="account"]> :not(.topbar):not(.account-section):not(.sunnet-splash):not(.country-overlay){display:none!important}
 main[data-page="account"]>footer{display:none!important}
 main[data-page="account"] .account-section{display:grid!important;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);gap:clamp(22px,5vw,56px);align-items:start;max-width:1180px;min-height:calc(100vh - 100px);margin:0 auto;padding:clamp(28px,6vw,72px) clamp(18px,4vw,42px)}
+
+
+/* Account dashboard navigation and focused panels */
+.account-dashboard-nav{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 22px;padding:7px;border:1px solid var(--line);border-radius:16px;background:var(--surface,rgba(255,255,255,.025))}
+.account-dashboard-nav button{flex:1 1 auto;min-width:75px;padding:11px 13px;border:1px solid transparent;border-radius:11px;background:transparent;color:var(--muted,#9aa8b6);font:700 11px "DM Sans",sans-serif;cursor:pointer;transition:background .2s,border-color .2s,color .2s}
+.account-dashboard-nav button.active{background:color-mix(in srgb,var(--accent,#f9a008) 13%,transparent);border-color:color-mix(in srgb,var(--accent,#f9a008) 38%,transparent);color:var(--accent,#f9a008)}
+.account-tab-content[hidden]{display:none!important}
+.account-tab-content{min-width:0;padding:clamp(14px,2.5vw,22px);margin:0 0 16px;border:1px solid var(--line);border-radius:18px;background:var(--surface,rgba(255,255,255,.02))}
+.account-tab-content>h3{font:650 21px "Space Grotesk",sans-serif;letter-spacing:-.035em;margin:0 0 15px}
+.account-tab-content>.button{margin:10px 8px 0 0}
+.account-tab-content .wishlist-saved-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:520px){.account-dashboard-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.account-dashboard-nav button{min-width:0;padding:10px 5px;font-size:10px}.account-tab-content .wishlist-saved-grid{grid-template-columns:1fr}}
