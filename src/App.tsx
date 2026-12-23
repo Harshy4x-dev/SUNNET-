@@ -40,6 +40,7 @@ function App() {
   const [countryCode, setCountryCode] = useState(() => localStorage.getItem("sunnet-country") || "NG");
   const [countryPickerOpen, setCountryPickerOpen] = useState(() => !localStorage.getItem("sunnet-country"));
   const [countryDraft, setCountryDraft] = useState(() => localStorage.getItem("sunnet-country") || "NG");
+  const [countrySearch, setCountrySearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const [page, setPage] = useState(() => window.location.hash === "#/profile" ? "profile" : window.location.hash === "#/seller-verification" ? "seller-verification" : window.location.hash === "#/admin" ? "admin" : window.location.hash === "#/ai" ? "ai" : "home");
   const [query, setQuery] = useState("");
@@ -126,6 +127,8 @@ function App() {
     }
   };
   const selectedCountry = countries.find(country => country.code === countryCode)?.name ?? "Select country";
+  const filteredCountries = countries.filter(country => `${country.name} ${country.code}`.toLowerCase().includes(countrySearch.trim().toLowerCase())).slice(0, 36);
+  const featuredCountries = ["NG","GH","KE","ZA","GB","US"].map(code => countries.find(country => country.code === code)).filter((country): country is {code:string;name:string} => Boolean(country));
 
   useEffect(() => {
     if (!auth) return;
@@ -310,7 +313,7 @@ function App() {
   return (
     <main data-page={page}>
       {showSplash && <div className="sunnet-splash" role="status" aria-label="Loading SUNNET"><div className="splash-pattern" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/><i/><i/></div><div className="splash-continent" aria-hidden="true"><span className="sunnet-geo-mark"/></div><div className="splash-brand"><span className="brand-mark"><span/></span><span>SUNNET</span></div><div className="splash-tagline">BUY. SELL. ADVERTISE. GROW.</div><div className="splash-line"><i/></div><p>ROOTED IN AFRICA. OPEN TO THE WORLD.</p></div>}
-      {countryPickerOpen && <div className="country-overlay" role="dialog" aria-modal="true" aria-labelledby="country-title"><div className="country-dialog"><div className="country-ornament" aria-hidden="true"><span className="sunnet-geo-mark"/></div><div className="eyebrow">WELCOME TO SUNNET</div><h2 id="country-title">Where are you <em>shopping from?</em></h2><p>Choose your country to see the marketplace, sellers and offers relevant to your location. You can change this anytime.</p><label className="country-select-label">YOUR COUNTRY<select value={countryDraft} onChange={event => setCountryDraft(event.target.value)}>{countries.map(country => <option key={country.code} value={country.code}>{country.name}</option>)}</select></label><button className="button country-confirm" onClick={chooseCountry}>Continue to SUNNET <ArrowRight size={16}/></button><small>One SUNNET account. A world of possibilities.</small></div></div>}
+      <div className="country-overlay" role="dialog" aria-modal="true" aria-labelledby="country-title"><div className="country-experience"><div className="country-experience-art" aria-hidden="true"><div className="country-globe"><Globe2 size={84} strokeWidth={0.8}/><span>ONE WORLD<br/>MANY MARKETS</span></div><i className="country-orbit orbit-a"/><i className="country-orbit orbit-b"/><span className="country-coordinate">SUNNET / GLOBAL ACCESS</span><span className="country-art-stamp">S</span></div><div className="country-experience-content"><div className="country-topline"><span className="eyebrow">YOUR MARKET. YOUR WORLD.</span><span className="country-step">01 / 01</span></div><h2 id="country-title">Where should we <em>take you?</em></h2><p>Choose your market and SUNNET will bring forward the products, sellers and offers closest to you.</p><label className="country-search"><Search size={18}/><input autoFocus value={countrySearch} onChange={event => setCountrySearch(event.target.value)} placeholder="Search a country or country code…"/><span>⌘ K</span></label><div className="country-featured-label">POPULAR MARKETS <span>SELECT ONE</span></div><div className="country-featured">{featuredCountries.map(country => <button key={country.code} className={countryDraft===country.code?"country-choice active":"country-choice"} onClick={()=>setCountryDraft(country.code)}><span className="country-code">{country.code}</span><span>{country.name}</span>{countryDraft===country.code&&<span className="country-check">✓</span>}</button>)}</div><div className="country-results-heading"><span>{countrySearch?"MATCHING COUNTRIES":"ALL MARKETS"}</span><span>{filteredCountries.length} SHOWN</span></div><div className="country-results">{filteredCountries.map(country=><button key={country.code} className={countryDraft===country.code?"country-result selected":"country-result"} onClick={()=>setCountryDraft(country.code)}><span className="country-result-code">{country.code}</span><span>{country.name}</span>{countryDraft===country.code&&<span className="country-result-check">✓</span>}</button>)}</div><div className="country-footer"><span><ShieldCheck size={15}/> Your market can be changed anytime.</span><button className="button country-confirm" onClick={chooseCountry}>Enter {countries.find(country=>country.code===countryDraft)?.name ?? "market"} <ArrowRight size={16}/></button></div></div></div></div>
       <header className="topbar">
         <a className="brand" href="#" aria-label="SUNNET home"><span className="brand-mark" aria-hidden="true"><span/></span><span>SUNNET</span></a>
         <nav className={menuOpen ? "nav nav-open" : "nav"}>
@@ -335,15 +338,15 @@ function App() {
         <div className="hero-glow" aria-hidden="true"/>
         <div className="hero-copy">
           <div className="eyebrow"><span className="pulse"/> {selectedCountry.toUpperCase()} MARKETPLACE <span className="eyebrow-sep">·</span> ROOTED IN AFRICA, OPEN TO THE WORLD</div>
-          <h1>Find more.<br/><span>Sell more.</span><br/>Go further.</h1>
-          <p className="hero-sub">Your next find, your next customer, your next opportunity — all in one place.</p>
+          <h1>There’s more<br/>out there. <span>Find it.</span></h1>
+          <p className="hero-sub">From unexpected finds to everyday favourites. Explore a marketplace made for curious minds, ambitious sellers and everything in between.</p>
           <form className="searchbar" onSubmit={(e) => { e.preventDefault(); scrollTo("products"); }}>
             <Search size={20}/>
             <input aria-label="Search products and categories" value={query} onChange={e => setQuery(e.target.value)} placeholder="What are you looking for today?"/>
             <button className="button search-submit" type="submit">Search <ArrowRight size={16}/></button>
           </form>
           <div className="quick-links"><span>Popular:</span><button onClick={() => {setQuery("Phones");scrollTo("products")}}>Phones</button><button onClick={() => {setQuery("Fashion");scrollTo("products")}}>Fashion</button><button onClick={() => {setQuery("Laptops");scrollTo("products")}}>Laptops</button><button onClick={() => {setQuery("Home");scrollTo("products")}}>Home essentials</button></div>
-          <div className="hero-stats"><div><b>01</b><span>ALWAYS ON</span></div><div><b>02</b><span>LOCAL FIRST</span></div><div><b>03</b><span>BUILT TO SCALE</span></div></div>
+          <div className="hero-stats"><div><b>16+</b><span>WAYS TO EXPLORE</span></div><div><b>01</b><span>ACCOUNT FOR ALL</span></div><div><b>∞</b><span>ROOM TO DISCOVER</span></div></div>
         </div>
         <div className="hero-visual">
           <div className="orbit orbit-one"/><div className="orbit orbit-two"/>
