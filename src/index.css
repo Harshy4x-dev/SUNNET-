@@ -150,3 +150,39 @@
 @keyframes splashPattern{to{transform:rotate(405deg)}}
 @media(prefers-reduced-motion:reduce){.visual-core:after,.splash-pattern{animation:none}}
 @media(max-width:650px){.hero:before{width:88vw;right:-35vw;top:155px;opacity:.13}.hero-copy:after{margin-top:18px}.splash-pattern{width:78vw}}
+
+
+/* SUNNET global country experience + African-inspired visual identity */
+.country-nav{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:999px;padding:9px 12px;background:color-mix(in srgb,var(--card) 82%,transparent);color:var(--ink);font-size:11px;font-weight:600;cursor:pointer;max-width:155px}
+.country-nav span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.country-nav svg{color:var(--orange);flex-shrink:0}
+.country-overlay{position:fixed;inset:0;z-index:10001;display:grid;place-items:center;padding:20px;background:rgba(3,9,20,.82);backdrop-filter:blur(18px)}
+.country-dialog{position:relative;width:min(100%,480px);overflow:hidden;padding:38px;border:1px solid color-mix(in srgb,var(--orange) 38%,var(--line));border-radius:25px;background:var(--card);box-shadow:0 35px 100px #0008}
+.country-dialog:before,.country-dialog:after{content:"";position:absolute;width:130px;height:130px;border:1px solid #f9a00825;transform:rotate(45deg);pointer-events:none}
+.country-dialog:before{right:-70px;top:-70px;box-shadow:0 0 0 12px #f9a00808,0 0 0 24px #f9a00805}
+.country-dialog:after{left:-90px;bottom:-100px}
+.country-ornament{position:absolute;right:34px;top:30px;color:var(--orange);font-size:31px;opacity:.8}
+.country-dialog h2{position:relative;font:600 clamp(32px,7vw,43px)/1.05 "Space Grotesk";letter-spacing:-.05em;margin:15px 0}
+.country-dialog h2 em{font-style:normal;color:var(--orange)}
+.country-dialog>p{position:relative;color:var(--muted);font-size:13px;line-height:1.8;margin:0 0 25px;max-width:370px}
+.country-select-label{position:relative;display:grid;gap:9px;color:var(--muted);font:10px "JetBrains Mono";letter-spacing:.12em}
+.country-select-label select{width:100%;padding:15px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:14px "DM Sans"}
+.country-confirm{position:relative;width:100%;margin:15px 0 12px}
+.country-dialog>small{position:relative;display:block;color:var(--muted);font-size:10px;text-align:center}
+.hero{isolation:isolate}
+.hero-kente{position:absolute;z-index:0;right:-30px;top:145px;width:180px;height:330px;display:grid;grid-template-columns:repeat(2,1fr);gap:7px;opacity:.24;transform:rotate(13deg);pointer-events:none}
+.hero-kente i{display:block;border:1px solid var(--orange);background:repeating-linear-gradient(45deg,transparent 0 8px,#f9a00855 9px 10px,transparent 11px 18px);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.hero-kente i:nth-child(even){transform:translateY(18px);border-color:var(--green)}
+.hero-kente i:nth-child(3n){background:repeating-linear-gradient(-45deg,transparent 0 7px,#1f7a5a55 8px 9px,transparent 10px 17px)}
+.core-africa{position:absolute;right:20px;top:24px;color:var(--orange);font-size:18px;opacity:.8}
+.sunnet-splash{background:radial-gradient(ellipse at 50% 42%,#142d3b 0%,#071323 52%,#030914 100%)}
+.splash-pattern{opacity:.3}
+.splash-pattern i{border-color:#f9a008!important;background:repeating-linear-gradient(45deg,transparent 0 5px,#f9a00855 6px 7px,transparent 8px 13px)!important}
+.splash-continent{position:absolute;top:calc(50% - 155px);font-size:58px;color:#f9a008;opacity:.12;animation:splash-orbit 7s linear infinite}
+.splash-brand{position:relative;z-index:1;letter-spacing:.2em}
+.splash-tagline{position:relative;z-index:1;color:#f9a008}
+.splash-line{background:#f9a00822}
+.splash-line i{background:linear-gradient(90deg,#1f7a5a,#f9a008)}
+.sunnet-splash>p{color:#aebcce;letter-spacing:.16em}
+@keyframes splash-orbit{to{transform:rotate(360deg)}}
+@media(max-width:650px){.country-nav{padding:8px 9px;max-width:112px;font-size:10px}.country-nav span{max-width:73px}.country-dialog{padding:30px 23px}.country-ornament{right:24px;top:22px}.hero-kente{right:-95px;top:115px;opacity:.17}.splash-continent{top:calc(50% - 145px)}}
