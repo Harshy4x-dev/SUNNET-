@@ -16,7 +16,7 @@ import { addToCart, getCartItems, removeFromCart, setCartQuantity, type CartItem
 import { getWishlistIds, toggleWishlist } from "./lib/wishlist";
 import type { ProductListing } from "./types/marketplace";
 import { marketplaceCategories } from "./data/categories";
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, onAuthStateChanged, signOut, type User } from "firebase/auth";
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, onAuthStateChanged, signOut, reload, type User } from "firebase/auth";
 
 const categoryIcons = {
   "phones-electronics": Smartphone, fashion: Shirt, "home-living": Armchair,
@@ -67,7 +67,11 @@ function App() {
   const [passwordConfirm, setPasswordConfirm] = useState("");
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [resetBusy, setResetBusy] = useState(false);
-  const [resendVerificationBusy, setResendVerificationBusy] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpBusy, setOtpBusy] = useState(false);
+  const [otpResendBusy, setOtpResendBusy] = useState(false);
+  const [otpCooldown, setOtpCooldown] = useState(0);
+  const [otpMessage, setOtpMessage] = useState("");
   const [authMessage, setAuthMessage] = useState("");
   const [authError, setAuthError] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
@@ -300,6 +304,45 @@ function App() {
     } finally { setVerificationBusy(false); }
   };
 
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const timer = window.setInterval(() => setOtpCooldown(value => Math.max(0, value - 1)), 1000);
+    return () => window.clearInterval(timer);
+  }, [otpCooldown > 0]);
+
+  const sendOtpForUser = async (activeUser: User) => {
+    const token = await activeUser.getIdToken(true);
+    const response = await fetch("/api/auth/send-otp", { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: "{}" });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error ?? "We couldn't send your verification code.");
+    setOtpCode(""); setOtpMessage(data.message ?? "A verification code has been sent to your email.");
+    setOtpCooldown(Number(data.resendIn ?? 60));
+  };
+  const resendOtp = async () => {
+    if (!user || otpCooldown > 0 || otpResendBusy) return;
+    setOtpResendBusy(true); setAuthError(""); setOtpMessage("");
+    try { await sendOtpForUser(user); }
+    catch (error) { setAuthError(error instanceof Error ? error.message : "We couldn't resend your code."); }
+    finally { setOtpResendBusy(false); }
+  };
+  const verifyOtp = async () => {
+    if (!user || otpCode.length !== 6 || otpBusy) return;
+    setOtpBusy(true); setAuthError(""); setOtpMessage("");
+    try {
+      const token = await user.getIdToken(true);
+      const response = await fetch("/api/auth/verify-otp", { method: "POST", headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" }, body: JSON.stringify({ code: otpCode }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error ?? "That code could not be verified.");
+      await reload(user);
+      const refreshed = auth?.currentUser ?? user;
+      await reload(refreshed);
+      await ensureUserProfile(refreshed);
+      setUser(refreshed); setOtpCode(""); setOtpCooldown(0);
+      setAuthMessage("Your email is verified. Welcome to SUNNET.");
+    } catch (error) { setAuthError(error instanceof Error ? error.message : "We couldn't verify your code. Please try again."); }
+    finally { setOtpBusy(false); }
+  };
+
   const resetPassword = async () => {
     setAuthError(""); setAuthMessage("");
     if (!auth) { setAuthError("Authentication is not connected yet."); return; }
@@ -315,71 +358,28 @@ function App() {
     } finally { setResetBusy(false); }
   };
 
-  const resendVerification = async () => {
-    setAuthError(""); setAuthMessage("");
-    if (!auth) { setAuthError("Authentication is not connected yet."); return; }
-    if (!email.trim() || !password) { setAuthError("Enter your email and password first so we can resend your verification link."); return; }
-    setResendVerificationBusy(true);
-    try {
-      await authPersistenceReady;
-      const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
-      if (credential.user.emailVerified) {
-        await signOut(auth);
-        setAuthMessage("This email is already verified. You can log in now.");
-      } else {
-        try {
-          await sendEmailVerification(credential.user);
-          setAuthMessage("A fresh verification link has been sent. Check your inbox and spam folder.");
-        } finally {
-          await signOut(auth);
-        }
-      }
-    } catch (error) {
-      const code = error && typeof error === "object" && "code" in error ? String((error as {code:string}).code) : "";
-      setAuthError(code === "auth/invalid-credential" || code === "auth/wrong-password" ? "The email or password is incorrect. Check your details and try again." : "We couldn't resend the verification email. Please try again.");
-    } finally { setResendVerificationBusy(false); }
-  };
-
   const submitAuth = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    setAuthError("");
-    setAuthMessage("");
-    if (!auth) {
-      setAuthError("Authentication is not connected yet. Firebase project configuration is required.");
-      return;
-    }
-    if (authMode === "register" && password !== passwordConfirm) {
-      setAuthError("Your passwords do not match.");
-      return;
-    }
+    event.preventDefault(); setAuthError(""); setAuthMessage(""); setOtpMessage("");
+    if (!auth) { setAuthError("Authentication is not connected yet. Firebase project configuration is required."); return; }
+    if (authMode === "register" && password !== passwordConfirm) { setAuthError("Your passwords do not match."); return; }
     setAuthBusy(true);
     try {
       await authPersistenceReady;
       if (authMode === "register") {
         const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
-        await sendEmailVerification(credential.user);
-        localStorage.setItem(`sunnet-pending-profile-${credential.user.uid}`, JSON.stringify({ displayName: displayName.trim() }));
-        await signOut(auth);
-        setAuthMessage("Account created. Please verify your email using the link we sent before signing in.");
-        setAuthMode("login");
-        setPassword("");
-        setPasswordConfirm("");
+        localStorage.setItem("sunnet-pending-profile-" + credential.user.uid, JSON.stringify({ displayName: displayName.trim() }));
+        await sendOtpForUser(credential.user);
+        setPassword(""); setPasswordConfirm("");
       } else {
         const credential = await signInWithEmailAndPassword(auth, email.trim(), password);
-        if (!credential.user.emailVerified) {
-          await signOut(auth);
-          setAuthError("Please verify your email first. Check your inbox and spam folder for the verification link.");
-        } else {
-          await ensureUserProfile(credential.user);
-          setAuthMessage("You are signed in. Your SUNNET account profile is ready.");
-          setPassword("");
-        }
+        if (!credential.user.emailVerified) { await sendOtpForUser(credential.user); setPassword(""); }
+        else { await ensureUserProfile(credential.user); setAuthMessage("You are signed in. Your SUNNET account profile is ready."); setPassword(""); }
       }
     } catch (error) {
       const code = error && typeof error === "object" && "code" in error ? String((error as {code:string}).code) : "";
       const friendly: Record<string,string> = {
         "auth/invalid-credential":"Email or password is incorrect. Check your details and try again.",
-        "auth/user-not-found":"No account was found with that email. Create an account to get started.",
+        "auth/user-not-found":"No account was found with this email. Create an account to get started.",
         "auth/wrong-password":"Email or password is incorrect. Try again or reset your password.",
         "auth/email-already-in-use":"An account already exists with this email. Log in instead.",
         "auth/weak-password":"Choose a stronger password with at least 6 characters.",
@@ -387,10 +387,8 @@ function App() {
         "auth/network-request-failed":"Connection problem. Check your internet and try again.",
         "auth/invalid-email":"Enter a valid email address."
       };
-      setAuthError(friendly[code] ?? "Authentication failed. Please check your details and try again.");
-    } finally {
-      setAuthBusy(false);
-    }
+      setAuthError(error instanceof Error && !("code" in error) ? error.message : friendly[code] ?? "Authentication failed. Please check your details and try again.");
+    } finally { setAuthBusy(false); }
   };
 
   return (
