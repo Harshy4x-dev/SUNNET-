@@ -7,7 +7,7 @@ const AdsStudio = lazy(() => import("./components/AdsStudio"));
 import { lazy, Suspense, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { ArrowRight, Search, ShoppingBag, Heart, Plus, Minus, Trash2, Store, Megaphone, Globe2, Menu, X, Sun, Moon, ShieldCheck, Truck, Sparkles, UserRound, LogOut, Eye, EyeOff, Smartphone, Shirt, Armchair, CarFront, Laptop, Apple, Dumbbell, Building2, BriefcaseBusiness, Baby, HeartPulse, BookOpen, Factory, Sprout, Shapes, Wallet } from "lucide-react";
-import { firebaseConfigured, auth } from "./lib/firebase";
+import { firebaseConfigured, auth, authPersistenceReady } from "./lib/firebase";
 import { ensureUserProfile, savePreferredCountry } from "./lib/profiles";
 import { submitSellerVerification } from "./lib/sellerVerification";
 import { getSellerProfile } from "./lib/profiles";
@@ -311,6 +311,7 @@ function App() {
     }
     setAuthBusy(true);
     try {
+      await authPersistenceReady;
       if (authMode === "register") {
         const credential = await createUserWithEmailAndPassword(auth, email.trim(), password);
         await sendEmailVerification(credential.user);
@@ -332,8 +333,18 @@ function App() {
         }
       }
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Authentication failed. Please try again.";
-      setAuthError(message.replace("Firebase: ", "").replace(/\s*\(auth\/[^)]+\)\.?/g, ""));
+      const code = error && typeof error === "object" && "code" in error ? String((error as {code:string}).code) : "";
+      const friendly: Record<string,string> = {
+        "auth/invalid-credential":"Email or password is incorrect. Check your details and try again.",
+        "auth/user-not-found":"No account was found with that email. Create an account to get started.",
+        "auth/wrong-password":"Email or password is incorrect. Try again or reset your password.",
+        "auth/email-already-in-use":"An account already exists with this email. Log in instead.",
+        "auth/weak-password":"Choose a stronger password with at least 6 characters.",
+        "auth/too-many-requests":"Too many attempts. Wait a little before trying again.",
+        "auth/network-request-failed":"Connection problem. Check your internet and try again.",
+        "auth/invalid-email":"Enter a valid email address."
+      };
+      setAuthError(friendly[code] ?? "Authentication failed. Please check your details and try again.");
     } finally {
       setAuthBusy(false);
     }
