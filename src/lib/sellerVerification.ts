@@ -11,8 +11,8 @@ export async function submitSellerVerification(uid: string, input: SellerVerific
   if (!db) throw new Error("SUNNET database is not connected.");
   const profileRef = doc(db, "users", uid);
   const profile = await getDoc(profileRef);
-  if (!profile.exists() || profile.data().role !== "seller") {
-    throw new Error("Only registered seller accounts can request seller verification.");
+  if (!profile.exists() || profile.data().status !== "active") {
+    throw new Error("An active SUNNET account is required to request seller verification.");
   }
   if (profile.data().sellerVerification === "verified") {
     throw new Error("This seller account is already verified.");
