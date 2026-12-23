@@ -30,8 +30,13 @@ export default function AdminDashboard({user,onBack}:{user:User;onBack:()=>void}
   const load=useCallback(async()=>{
     setBusy(true);setError("");
     try {
-      const [queue,payouts,paymentQueue,orderFeed]=await Promise.all([request("/api/admin/queue"),request("/api/admin/withdrawals"),request("/api/admin/payment-queue"),request("/api/admin/orders")]);
-      setSellers(queue.sellers??[]);setListings(queue.listings??[]);setWithdrawals(payouts.withdrawals??[]);setPayments(paymentQueue.payments??[]);setOrders(orderFeed.orders??[]);
+      const results=await Promise.allSettled([request("/api/admin/queue"),request("/api/admin/withdrawals"),request("/api/admin/payment-queue"),request("/api/admin/orders")]);
+      const [queue,payouts,paymentQueue,orderFeed]=results;
+      if(queue.status!=="fulfilled") throw queue.reason;
+      setSellers(queue.value.sellers??[]);setListings(queue.value.listings??[]);
+      if(payouts.status==="fulfilled") setWithdrawals(payouts.value.withdrawals??[]); else setError("Wallet withdrawal list could not be loaded. Other admin sections remain available.");
+      if(paymentQueue.status==="fulfilled") setPayments(paymentQueue.value.payments??[]); else setError("Payment review queue could not be loaded.");
+      if(orderFeed.status==="fulfilled") setOrders(orderFeed.value.orders??[]); else setError("Order monitoring could not be loaded.");
       setLastUpdated(new Date().toLocaleTimeString());
     } catch(e) { setError(e instanceof Error?e.message:"Could not load the admin dashboard."); }
     finally { setBusy(false); }
