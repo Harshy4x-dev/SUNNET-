@@ -427,7 +427,7 @@ function App() {
       {page === "account" && <section className="account-section standalone-page" id="account">
         <div className="account-intro"><button className="text-link" onClick={() => openPage("home")}>← Back to marketplace</button><div className="eyebrow">{user ? "ACCOUNT SESSION" : "YOUR NEXT MOVE"}</div><h2>{user ? "Welcome back." : "Ready to make"}<br/><em>{user ? "You're signed in." : "something happen?"}</em></h2><p>{user ? user.email : "Create your SUNNET account to get ready for marketplace access."}</p></div>
         {user ? <div className="auth-card auth-success"><ShieldCheck size={30}/>
-          {isSunnetAdmin && <section className="admin-moderation">
+          {isSunnetAdmin && <section className="admin-moderation" hidden={accountTab!=="overview"}>
             <div className="admin-heading"><div><div className="eyebrow">CONTROL CENTRE</div><h3>Moderation queue</h3><p>Review seller applications and products before they go live.</p></div><button className="button button-small" onClick={() => loadAdminQueue(user)}>Refresh queue</button></div>
             {adminMessage && <div className="auth-message">{adminMessage}</div>}
             {adminError && <div className="auth-error" role="alert">{adminError}</div>}
