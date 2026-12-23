@@ -31,6 +31,7 @@ export async function ensureUserProfile(user: User): Promise<void> {
   const displayName = pending.displayName?.trim() || user.displayName || user.email?.split("@")[0] || "SUNNET member";
   await setDoc(profileRef, {
     uid: user.uid,
+    role: "buyer",
     email: user.email ?? "",
     displayName,
     status: "active",
