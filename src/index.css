@@ -266,3 +266,10 @@ main[data-page="admin"] > footer{display:none!important}
 .admin-page-foot a{display:inline-flex;align-items:center;gap:4px;margin-left:auto;color:var(--orange);text-decoration:none}
 @media(max-width:760px){.admin-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-overview-grid{grid-template-columns:1fr}.admin-record{align-items:flex-start;flex-direction:column}.admin-record-actions{width:100%}.admin-record-actions button{flex:1;justify-content:center}}
 @media(max-width:600px){.admin-page{width:calc(100% - 22px);margin:18px auto 38px;padding:20px 15px}.admin-page-top{margin-bottom:22px}.admin-stat-grid article{padding:14px}.admin-stat-grid article>strong{font-size:27px}.admin-list-section{padding:15px}.admin-section-title{flex-direction:column}}
+
+main[data-page="ai"] > section:not(.standalone-page),
+main[data-page="ai"] > footer{display:none!important}
+.ai-page{width:min(100% - 36px,980px);max-width:980px}
+.ai-page .sunnet-ai-panel{margin:0;padding:clamp(16px,3vw,26px)}
+.ai-page .standalone-heading{margin-bottom:25px}
+@media(max-width:650px){.ai-page{width:calc(100% - 22px);margin:18px auto 38px;padding:20px 15px}}
