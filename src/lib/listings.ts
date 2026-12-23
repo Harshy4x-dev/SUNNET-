@@ -12,7 +12,18 @@ import { db } from "./firebase";
 import { collections } from "./collections";
 import type { ProductListing } from "../types/marketplace";
 
-const PAGE_SIZE = 60;
+const PAGE_SIZE = 24;
+const CACHE_TTL = 5 * 60 * 1000;
+
+export function getCachedActiveListings(countryCode = "NG"): ProductListing[] | null {
+  try {
+    const raw = localStorage.getItem(`sunnet-listings-${countryCode}`);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { savedAt: number; items: ProductListing[] };
+    if (!Array.isArray(parsed.items) || Date.now() - parsed.savedAt > CACHE_TTL) return null;
+    return parsed.items;
+  } catch { return null; }
+}
 
 function mapListing(snapshot: QueryDocumentSnapshot<DocumentData>): ProductListing {
   const data = snapshot.data();
@@ -60,11 +71,15 @@ export async function getActiveListings(options: {
   const snapshot = await getDocs(listingsQuery);
   const term = options.searchTerm?.trim().toLocaleLowerCase();
 
-  return snapshot.docs
+  const items = snapshot.docs
     .map(mapListing)
     .filter((listing) => !options.categoryId || listing.categoryId === options.categoryId)
     .filter((listing) => !term || [listing.title, listing.description, listing.city, listing.categoryId]
       .some((value) => value.toLocaleLowerCase().includes(term)));
+  if (!options.categoryId && !term) {
+    try { localStorage.setItem(`sunnet-listings-${countryCode}`, JSON.stringify({ savedAt: Date.now(), items })); } catch { /* Storage may be unavailable or full. */ }
+  }
+  return items;
 }
 
 import { addDoc, doc, getDoc, serverTimestamp } from "firebase/firestore";
