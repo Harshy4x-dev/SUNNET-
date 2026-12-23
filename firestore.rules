@@ -37,7 +37,7 @@ service cloud.firestore {
         && request.resource.data.businessName is string && request.resource.data.businessName.size() >= 2
         && request.resource.data.phone is string && request.resource.data.phone.size() >= 7
         && request.resource.data.businessType is string && request.resource.data.businessType.size() >= 2
-        && request.resource.data.keys().hasOnly(['uid', 'businessName', 'phone', 'businessType', 'status', 'createdAt', 'updatedAt']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['businessName', 'phone', 'businessType', 'status', 'updatedAt']);
       allow delete: if false;
     }
     match /listings/{listingId} {
