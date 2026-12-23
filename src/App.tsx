@@ -328,12 +328,16 @@ function App() {
       <header className="topbar">
         <a className="brand" href="#" aria-label="SUNNET home"><span className="brand-mark" aria-hidden="true"><span/></span><span>SUNNET</span></a>
         <nav className={menuOpen ? "nav nav-open" : "nav"}>
-          <button onClick={() => scrollTo("products")}>Explore</button>
-          <button onClick={() => scrollTo("cart")}>Cart {cartItems.reduce((sum,item)=>sum+item.quantity,0) > 0 ? `(${cartItems.reduce((sum,item)=>sum+item.quantity,0)})` : ""}</button>
-          <button onClick={() => scrollTo("how")}>How it works</button>
-          <button onClick={() => scrollTo("business")}>For business</button>
-          <button onClick={() => scrollTo("story")}>Our story</button>
-          {!user && <button onClick={() => openPage("account")}>Create account / Log in</button>}{user && <><button onClick={() => openPage("account")}>Account session</button><button onClick={() => openPage("profile")}>My profile</button><button onClick={() => openPage("seller-verification")}>Seller verification</button>{sellerVerified && <button onClick={() => openPage("ai")}>SUNNET AI</button>}{isSunnetAdmin && <button onClick={() => openPage("admin")}>Admin dashboard</button>}</>}
+          {page === "home" ? <>
+            <button onClick={() => scrollTo("products")}>Explore</button>
+            <button onClick={() => scrollTo("cart")}>Cart {cartItems.reduce((sum,item)=>sum+item.quantity,0) > 0 ? `(${cartItems.reduce((sum,item)=>sum+item.quantity,0)})` : ""}</button>
+            <button onClick={() => scrollTo("how")}>How it works</button>
+            <button onClick={() => scrollTo("business")}>For business</button>
+            <button onClick={() => scrollTo("story")}>Our story</button>
+          </> : <button onClick={() => openPage("home")}>← Back to marketplace</button>}
+          {!user && <button onClick={() => {setAuthMode("register");openPage("account")}}>Create account</button>}
+          {!user && <button onClick={() => {setAuthMode("login");openPage("account")}}>Log in</button>}
+          {user && <><button onClick={() => openPage("account")}>Account session</button><button onClick={() => openPage("profile")}>My profile</button><button onClick={() => openPage("seller-verification")}>Seller verification</button>{sellerVerified && <button onClick={() => openPage("ai")}>SUNNET AI</button>}{isSunnetAdmin && <button onClick={() => openPage("admin")}>Admin dashboard</button>}</>}
         </nav>
         <div className="top-actions">
           <button className="country-nav" onClick={() => {setCountryDraft(countryCode);setCountryPickerOpen(true);}}><Globe2 size={15}/><span>{selectedCountry}</span></button><button className="icon-btn" aria-label="Toggle theme" onClick={() => setDark(!dark)}>{dark ? <Sun size={18}/> : <Moon size={18}/>}</button>
