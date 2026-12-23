@@ -457,3 +457,12 @@ main[data-page="ai"] > footer{display:none!important}
 .order-review-published{display:grid;gap:7px}
 .order-review-published b{display:flex;align-items:center;gap:7px;color:var(--accent,#f9a008)}
 .order-review-published p{margin:0;font-size:13px;line-height:1.6}
+
+
+/* Account session is a dedicated destination, never a homepage section. */
+main[data-page="account"] > section:not(.account-section){display:none!important}
+main[data-page="account"] .account-section{display:grid;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);gap:clamp(22px,5vw,56px);align-items:start;max-width:1180px;min-height:calc(100vh - 190px);margin:0 auto;padding:clamp(28px,6vw,72px) clamp(18px,4vw,42px)}
+main[data-page="account"] .account-intro{position:sticky;top:100px}
+main[data-page="account"] .account-intro h2{font-size:clamp(38px,5vw,60px);line-height:1.02;letter-spacing:-.055em}
+main[data-page="account"] .auth-card{width:100%;max-width:760px}
+@media(max-width:760px){main[data-page="account"] .account-section{grid-template-columns:1fr;min-height:0;padding:34px 18px 56px}main[data-page="account"] .account-intro{position:static}main[data-page="account"] .account-intro h2{font-size:40px}}
