@@ -470,3 +470,9 @@ main[data-page="account"] .auth-card{width:100%;max-width:760px}
 
 /* Account entry lives in a true slide-in navigation drawer on mobile. */
 @media(max-width:900px){.topbar{z-index:1500}.nav.nav-open{position:fixed;top:0;right:0;left:auto;bottom:0;width:min(86vw,350px);height:100dvh;z-index:1600;padding:92px 24px 30px;border:1px solid var(--line);border-right:0;border-radius:24px 0 0 24px;background:var(--card);box-shadow:-24px 0 80px #0009;overflow-y:auto;gap:22px}.nav.nav-open button{padding:11px 4px;text-align:left;font-size:14px;border-bottom:1px solid var(--line)}}
+
+
+/* The account session is a standalone screen, not a section appended to the homepage. */
+main[data-page="account"]> :not(.topbar):not(.account-section):not(.sunnet-splash):not(.country-overlay){display:none!important}
+main[data-page="account"]>footer{display:none!important}
+main[data-page="account"] .account-section{display:grid!important;grid-template-columns:minmax(0,.75fr) minmax(0,1.25fr);gap:clamp(22px,5vw,56px);align-items:start;max-width:1180px;min-height:calc(100vh - 100px);margin:0 auto;padding:clamp(28px,6vw,72px) clamp(18px,4vw,42px)}
