@@ -32,6 +32,11 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
    if(action==="confirm"&&data.paymentMethod==="cash_on_delivery"&&orders.some(snapshot=>snapshot.data()?.status!=="delivered"))throw new Error("Cash on delivery can only be confirmed after every item in the order is marked delivered.");
    const now=FieldValue.serverTimestamp();
    if(action==="reject"){
+    if(data.paymentMethod==="cash_on_delivery"){
+     for(let i=0;i<items.length;i++) transaction.update(orderRefs[i],{paymentStatus:"collection_disputed",paymentReview:"cash_not_confirmed",paymentReviewedBy:admin.uid,paymentReviewedAt:now,updatedAt:now});
+     transaction.update(sessionRef,{status:"collection_disputed",paymentReviewedBy:admin.uid,paymentReviewedAt:now,updatedAt:now});
+     return;
+    }
     for(let i=0;i<items.length;i++){
      const listingData=listings[i].data()!;
      const restored=Number(listingData.inventoryCount??0)+items[i].quantity;
