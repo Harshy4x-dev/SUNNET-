@@ -17,7 +17,8 @@ import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVe
 const categories = marketplaceCategories.map(({ name, description, symbol }) => [name, description, symbol] as const);
 
 function App() {
-  const [dark, setDark] = useState(() => localStorage.getItem("sunnet-theme") !== "light");
+  const [dark, setDark] = useState(() => { const saved = localStorage.getItem("sunnet-theme"); return saved ? saved !== "light" : !window.matchMedia("(prefers-color-scheme: light)").matches; });
+  const [showSplash, setShowSplash] = useState(true);
   const [menuOpen, setMenuOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("");
@@ -64,6 +65,11 @@ function App() {
   const [adminMessage, setAdminMessage] = useState("");
   const [adminError, setAdminError] = useState("");
   const [adminBusy, setAdminBusy] = useState(false);
+
+  useEffect(() => {
+    const splashTimer = window.setTimeout(() => setShowSplash(false), 1050);
+    return () => window.clearTimeout(splashTimer);
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -243,6 +249,7 @@ function App() {
 
   return (
     <main>
+      {showSplash && <div className="sunnet-splash" role="status" aria-label="Loading SUNNET"><div className="splash-brand"><span className="brand-mark"><span/></span><span>SUNNET</span></div><div className="splash-line"><i/></div><p>BUY. SELL. ADVERTISE. GROW.</p></div>}
       <header className="topbar">
         <a className="brand" href="#" aria-label="SUNNET home"><span className="brand-mark" aria-hidden="true"><span/></span><span>SUNNET</span></a>
         <nav className={menuOpen ? "nav nav-open" : "nav"}>
