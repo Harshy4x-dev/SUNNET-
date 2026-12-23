@@ -31,7 +31,14 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(uid)).data.status == 'active'
         && request.resource.data.uid == uid && request.resource.data.status == 'pending'
         && request.resource.data.keys().hasOnly(['uid', 'businessName', 'phone', 'businessType', 'status', 'createdAt', 'updatedAt']);
-      allow update, delete: if false;
+      allow update: if verifiedUser() && request.auth.uid == uid
+        && resource.data.uid == uid && resource.data.status == 'rejected'
+        && request.resource.data.uid == uid && request.resource.data.status == 'pending'
+        && request.resource.data.businessName is string && request.resource.data.businessName.size() >= 2
+        && request.resource.data.phone is string && request.resource.data.phone.size() >= 7
+        && request.resource.data.businessType is string && request.resource.data.businessType.size() >= 2
+        && request.resource.data.keys().hasOnly(['uid', 'businessName', 'phone', 'businessType', 'status', 'createdAt', 'updatedAt']);
+      allow delete: if false;
     }
     match /listings/{listingId} {
       allow read: if resource.data.status == 'active' || (signedIn() && resource.data.sellerUid == request.auth.uid);
