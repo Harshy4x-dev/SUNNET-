@@ -29,6 +29,7 @@ export default async function handler(req:VercelRequest,res:VercelResponse){
     Promise.all(walletRefs.map(ref=>transaction.get(ref)))
    ]);
    if(orders.some(snapshot=>!snapshot.exists)||listings.some(snapshot=>!snapshot.exists))throw new Error("An order or product record is missing.");
+   if(action==="confirm"&&data.paymentMethod==="cash_on_delivery"&&orders.some(snapshot=>snapshot.data()?.status!=="delivered"))throw new Error("Cash on delivery can only be confirmed after every item in the order is marked delivered.");
    const now=FieldValue.serverTimestamp();
    if(action==="reject"){
     for(let i=0;i<items.length;i++){
