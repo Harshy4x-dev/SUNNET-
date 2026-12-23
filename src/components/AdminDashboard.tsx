@@ -4,7 +4,7 @@ import { ArrowLeft, RefreshCw, ShieldCheck, Store, PackageCheck, Wallet, Clock3,
 
 type RecordItem = Record<string, unknown> & { id: string };
 type Withdrawal = { id:string; uid:string; amountMinor:number; accountName:string; accountNumber:string; bankCode:string; status:string; createdAt:string|null };
-type Tab = "overview" | "sellers" | "listings" | "wallet";
+type Tab = "overview" | "sellers" | "listings" | "payments" | "wallet";
 const money = (minor:number) => new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(minor/100);
 
 export default function AdminDashboard({user,onBack}:{user:User;onBack:()=>void}) {
@@ -12,6 +12,7 @@ export default function AdminDashboard({user,onBack}:{user:User;onBack:()=>void}
   const [sellers,setSellers]=useState<RecordItem[]>([]);
   const [listings,setListings]=useState<RecordItem[]>([]);
   const [withdrawals,setWithdrawals]=useState<Withdrawal[]>([]);
+  const [payments,setPayments]=useState<PaymentReview[]>([]);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   const [message,setMessage]=useState("");
@@ -28,8 +29,8 @@ export default function AdminDashboard({user,onBack}:{user:User;onBack:()=>void}
   const load=useCallback(async()=>{
     setBusy(true);setError("");
     try {
-      const [queue,payouts]=await Promise.all([request("/api/admin/queue"),request("/api/admin/withdrawals")]);
-      setSellers(queue.sellers??[]);setListings(queue.listings??[]);setWithdrawals(payouts.withdrawals??[]);
+      const [queue,payouts,paymentQueue]=await Promise.all([request("/api/admin/queue"),request("/api/admin/withdrawals"),request("/api/admin/payment-queue")]);
+      setSellers(queue.sellers??[]);setListings(queue.listings??[]);setWithdrawals(payouts.withdrawals??[]);setPayments(paymentQueue.payments??[]);
       setLastUpdated(new Date().toLocaleTimeString());
     } catch(e) { setError(e instanceof Error?e.message:"Could not load the admin dashboard."); }
     finally { setBusy(false); }
@@ -62,7 +63,7 @@ export default function AdminDashboard({user,onBack}:{user:User;onBack:()=>void}
   };
 
   const tabs:{id:Tab;label:string;icon:typeof ShieldCheck}[]=[
-    {id:"overview",label:"Overview",icon:ShieldCheck},{id:"sellers",label:"Sellers",icon:Store},{id:"listings",label:"Listings",icon:PackageCheck},{id:"wallet",label:"Wallet",icon:Wallet}
+    {id:"overview",label:"Overview",icon:ShieldCheck},{id:"sellers",label:"Sellers",icon:Store},{id:"listings",label:"Listings",icon:PackageCheck},{id:"payments",label:"Payments",icon:CheckCircle2},{id:"wallet",label:"Wallet",icon:Wallet}
   ];
   return <section className="standalone-page admin-page">
     <div className="admin-page-top"><button className="text-link" onClick={onBack}><ArrowLeft size={15}/> Back to SUNNET</button><button className="button button-small" onClick={()=>void load()} disabled={busy}><RefreshCw size={14}/> Refresh</button></div>
@@ -73,18 +74,19 @@ export default function AdminDashboard({user,onBack}:{user:User;onBack:()=>void}
       <div className="admin-stat-grid">
         <article><span>Pending sellers</span><strong>{sellers.length}</strong><small>Applications awaiting review</small></article>
         <article><span>Pending listings</span><strong>{listings.length}</strong><small>Products awaiting approval</small></article>
-        <article><span>Open withdrawals</span><strong>{withdrawals.length}</strong><small>Pending or processing</small></article>
+        <article><span>Payments to review</span><strong>{payments.length}</strong><small>Transfers and COD collections</small></article>
         <article><span>Admin session</span><strong className="admin-secure-state"><CheckCircle2 size={19}/> Secure</strong><small>Server-verified administrator</small></article>
       </div>
       <div className="admin-overview-grid">
         <button onClick={()=>setTab("sellers")}><Store/><span><b>Seller verification</b><small>Review business applications</small></span><strong>{sellers.length}</strong></button>
         <button onClick={()=>setTab("listings")}><PackageCheck/><span><b>Product moderation</b><small>Approve or reject listings</small></span><strong>{listings.length}</strong></button>
-        <button onClick={()=>setTab("wallet")}><Wallet/><span><b>Wallet withdrawals</b><small>Review and record payouts</small></span><strong>{withdrawals.length}</strong></button>
+        <button onClick={()=>setTab("payments")}><CheckCircle2/><span><b>Payment verification</b><small>Bank transfers and COD collections</small></span><strong>{payments.length}</strong></button><button onClick={()=>setTab("wallet")}><Wallet/><span><b>Wallet withdrawals</b><small>Review and record payouts</small></span><strong>{withdrawals.length}</strong></button>
       </div>
       <p className="admin-updated"><Clock3 size={13}/> Last refreshed {lastUpdated||"—"}</p>
     </>}
     {tab==="sellers"&&<div className="admin-list-section"><div className="admin-section-title"><div><h2>Seller applications</h2><p>Only approved sellers can publish products and run campaigns.</p></div><span>{sellers.length} pending</span></div>{sellers.length===0?<p className="admin-empty">No seller applications are waiting for review.</p>:sellers.map(item=><article className="admin-record" key={item.id}><div><b>{String(item.businessName??"Seller application")}</b><p>{String(item.businessType??"Business type not supplied")} · {String(item.phone??"")}</p><small>Account: {item.id}</small></div><div className="admin-record-actions"><button disabled={busy} onClick={()=>void moderate("seller",item,"approve")}><CheckCircle2 size={15}/> Approve</button><button className="danger" disabled={busy} onClick={()=>void moderate("seller",item,"reject")}><XCircle size={15}/> Reject</button></div></article>)}</div>}
     {tab==="listings"&&<div className="admin-list-section"><div className="admin-section-title"><div><h2>Product moderation</h2><p>Review product submissions before they appear in the marketplace.</p></div><span>{listings.length} pending</span></div>{listings.length===0?<p className="admin-empty">No product listings are waiting for review.</p>:listings.map(item=><article className="admin-record" key={item.id}><div><b>{String(item.title??"Untitled product")}</b><p>{String(item.city??"Location not supplied")} · {String(item.categoryId??"Uncategorised")}</p><small>Seller: {String(item.sellerUid??"Unknown")}</small></div><div className="admin-record-actions"><button disabled={busy} onClick={()=>void moderate("listing",item,"approve")}><CheckCircle2 size={15}/> Approve</button><button className="danger" disabled={busy} onClick={()=>void moderate("listing",item,"reject")}><XCircle size={15}/> Reject</button></div></article>)}</div>}
+    {tab==="payments"&&<div className="admin-list-section"><div className="admin-section-title"><div><h2>Payment verification</h2><p>Match bank transfers against your bank statement and confirm cash collected on delivered orders.</p></div><span>{payments.length} to review</span></div>{payments.length===0?<p className="admin-empty">No bank transfers or cash collections are awaiting review.</p>:payments.map(item=><article className="admin-record" key={item.id}><div><b>{money(item.totalMinor)} · {item.paymentMethod==="bank_transfer"?"Bank transfer":"Cash on delivery"}</b><p>{item.buyerEmail} · {item.items?.length??0} order item(s)</p><small>Reference: {item.txRef} · {item.createdAt?new Date(item.createdAt).toLocaleString():"Date unavailable"}</small><small>{(item.items??[]).map(row=>row.title+" × "+row.quantity).join(" · ")}</small></div><div className="admin-record-actions"><button disabled={busy} onClick={async()=>{if(item.paymentMethod==="cash_on_delivery"&&!window.confirm("Confirm that the cash was collected for this delivered order?"))return;setBusy(true);setError("");try{await request("/api/admin/payment-review","POST",{txRef:item.txRef,action:"confirm"});setMessage(item.paymentMethod==="cash_on_delivery"?"Cash collection confirmed.":"Bank transfer confirmed.");await load();}catch(e){setError(e instanceof Error?e.message:"Payment review failed.");}finally{setBusy(false);}}}>{item.paymentMethod==="cash_on_delivery"?"Confirm cash collected":"Confirm transfer"}</button><button className="danger" disabled={busy} onClick={async()=>{if(!window.confirm("Reject this payment and cancel the associated order(s)? Stock will be restored."))return;setBusy(true);setError("");try{await request("/api/admin/payment-review","POST",{txRef:item.txRef,action:"reject"});setMessage("Payment rejected and stock restored.");await load();}catch(e){setError(e instanceof Error?e.message:"Payment review failed.");}finally{setBusy(false);}}}>Reject</button></div></article>)}</div>}
     {tab==="wallet"&&<div className="admin-list-section"><div className="admin-section-title"><div><h2>Wallet withdrawals</h2><p>Approve requests, record external payouts, or reject and return reserved funds.</p></div><span>{withdrawals.length} open</span></div>{withdrawals.length===0?<p className="admin-empty">No withdrawals are awaiting action.</p>:withdrawals.map(item=><article className="admin-record" key={item.id}><div><b>{money(item.amountMinor)}</b><p>{item.accountName} · {item.accountNumber}</p><small>Bank code: {item.bankCode} · User: {item.uid} · {item.status}</small></div><div className="admin-record-actions">{item.status==="pending"&&<button disabled={busy} onClick={()=>void reviewWithdrawal(item,"approve")}>Approve</button>}{item.status==="processing"&&<button disabled={busy} onClick={()=>void reviewWithdrawal(item,"paid")}>Mark paid</button>}<button className="danger" disabled={busy} onClick={()=>void reviewWithdrawal(item,"reject")}>Reject</button></div></article>)}</div>}
     <div className="admin-page-foot"><ShieldCheck size={15}/> Admin actions are verified by the SUNNET server. <a href="https://vercel.com" target="_blank" rel="noreferrer">Deployment settings <ExternalLink size={12}/></a></div>
   </section>;
