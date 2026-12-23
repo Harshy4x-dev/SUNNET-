@@ -1,4 +1,5 @@
 import SunnetAI from "./components/SunnetAI";
+import AdminDashboard from "./components/AdminDashboard";
 import WalletPanel from "./components/WalletPanel";
 import ProfilePanel from "./components/ProfilePanel";
 import OrderHub from "./components/OrderHub";
@@ -40,7 +41,7 @@ function App() {
   const [countryPickerOpen, setCountryPickerOpen] = useState(() => !localStorage.getItem("sunnet-country"));
   const [countryDraft, setCountryDraft] = useState(() => localStorage.getItem("sunnet-country") || "NG");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [page, setPage] = useState(() => window.location.hash === "#/profile" ? "profile" : window.location.hash === "#/seller-verification" ? "seller-verification" : "home");
+  const [page, setPage] = useState(() => window.location.hash === "#/profile" ? "profile" : window.location.hash === "#/seller-verification" ? "seller-verification" : window.location.hash === "#/admin" ? "admin" : "home");
   const [query, setQuery] = useState("");
   const [activeCategory, setActiveCategory] = useState("");
   const [products, setProducts] = useState<ProductListing[]>([]);
@@ -86,7 +87,7 @@ function App() {
   const [adminBusy, setAdminBusy] = useState(false);
 
   useEffect(() => {
-    const syncPage = () => setPage(window.location.hash === "#/profile" ? "profile" : window.location.hash === "#/seller-verification" ? "seller-verification" : "home");
+    const syncPage = () => setPage(window.location.hash === "#/profile" ? "profile" : window.location.hash === "#/seller-verification" ? "seller-verification" : window.location.hash === "#/admin" ? "admin" : "home");
     window.addEventListener("hashchange", syncPage);
     return () => window.removeEventListener("hashchange", syncPage);
   }, []);
@@ -215,8 +216,8 @@ function App() {
   const buyerFee = Math.round(cartSubtotal * 0.01);
   const visibleProducts = products.filter(product => (!activeCategory || product.categoryId === activeCategory) && (!query.trim() || [product.title, product.description, product.city, product.categoryId].some(value => value.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))));
 
-  const openPage = (nextPage: "home" | "profile" | "seller-verification") => {
-    const hash = nextPage === "home" ? "#home" : nextPage === "profile" ? "#/profile" : "#/seller-verification";
+  const openPage = (nextPage: "home" | "profile" | "seller-verification" | "admin") => {
+    const hash = nextPage === "home" ? "#home" : nextPage === "profile" ? "#/profile" : nextPage === "seller-verification" ? "#/seller-verification" : "#/admin";
     if (window.location.hash !== hash) window.location.hash = hash;
     setPage(nextPage);
     setMenuOpen(false);
@@ -310,7 +311,7 @@ function App() {
           <button onClick={() => scrollTo("how")}>How it works</button>
           <button onClick={() => scrollTo("business")}>For business</button>
           <button onClick={() => scrollTo("story")}>Our story</button>
-          {user && <><button onClick={() => openPage("profile")}>My profile</button><button onClick={() => openPage("seller-verification")}>Seller verification</button></>}
+          {user && <><button onClick={() => openPage("profile")}>My profile</button><button onClick={() => openPage("seller-verification")}>Seller verification</button>{isSunnetAdmin && <button onClick={() => openPage("admin")}>Admin dashboard</button>}</>}
         </nav>
         <div className="top-actions">
           <button className="country-nav" onClick={() => {setCountryDraft(countryCode);setCountryPickerOpen(true);}}><Globe2 size={15}/><span>{selectedCountry}</span></button><button className="icon-btn" aria-label="Toggle theme" onClick={() => setDark(!dark)}>{dark ? <Sun size={18}/> : <Moon size={18}/>}</button>
@@ -415,6 +416,7 @@ function App() {
       </section>
 
 
+      {page === "admin" && (user && isSunnetAdmin ? <AdminDashboard user={user} onBack={() => openPage("home")}/> : <section className="standalone-page admin-page"><div className="standalone-heading"><div className="eyebrow">RESTRICTED AREA</div><h1>Admin <em>access.</em></h1><p>This dashboard is available only to an authorised SUNNET administrator. Sign in with the configured admin account and verify your email.</p></div><button className="button" onClick={() => {openPage("home");setAuthMode("login");setTimeout(() => scrollTo("account"),50);}}>Go to sign in</button></section>)}
       {page === "profile" && <section className="standalone-page profile-page"><div className="standalone-heading"><button className="text-link" onClick={() => openPage("home")}>← Back to SUNNET</button><div className="eyebrow">ACCOUNT SETTINGS</div><h1>My <em>profile.</em></h1><p>Manage the details connected to your SUNNET account.</p></div>{user ? <ProfilePanel user={user}/> : <div className="auth-card"><h3>Sign in to view your profile</h3><button className="button" onClick={() => {openPage("home");setAuthMode("login");setTimeout(() => scrollTo("account"), 50);}}>Log in</button></div>}</section>}
       {page === "seller-verification" && <section className="standalone-page verification-page"><div className="standalone-heading"><button className="text-link" onClick={() => openPage("home")}>← Back to SUNNET</button><div className="eyebrow">SELLER ACCESS</div><h1>Seller <em>verification.</em></h1><p>One SUNNET account for buying and selling. Verification unlocks product listings and seller campaigns.</p></div>{!user ? <div className="auth-card"><h3>Sign in to continue</h3><button className="button" onClick={() => {openPage("home");setAuthMode("login");setTimeout(() => scrollTo("account"), 50);}}>Log in</button></div> : sellerVerified ? <div className="auth-card auth-success"><ShieldCheck size={30}/><h3>Your seller account is verified</h3><p>You can list products and access seller tools using this same account.</p><button className="button" onClick={() => openPage("home")}>Continue to SUNNET</button></div> : <div className="auth-card"><h3>Apply to become a verified seller</h3><p className="auth-footnote">Provide your business details. Our team will review your application before seller features are unlocked.</p>{verificationMessage && <div className="auth-message">{verificationMessage}</div>}{verificationError && <div className="auth-error" role="alert">{verificationError}</div>}<form className="auth-form" onSubmit={submitVerification}><label>Business or store name<input required minLength={2} value={businessName} onChange={e=>setBusinessName(e.target.value)} placeholder="Your business name"/></label><label>Contact phone<input required type="tel" value={businessPhone} onChange={e=>setBusinessPhone(e.target.value)} placeholder="e.g. 08012345678"/></label><label>Business type<input required value={businessType} onChange={e=>setBusinessType(e.target.value)} placeholder="e.g. Fashion, electronics, groceries"/></label><button className="button auth-submit" type="submit" disabled={verificationBusy}>{verificationBusy ? "Submitting…" : "Submit verification request"} <ArrowRight size={16}/></button></form></div>}</section>}
 
