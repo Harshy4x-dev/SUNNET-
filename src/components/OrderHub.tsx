@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { User } from "firebase/auth";
-import { MapPin, Navigation, PackageCheck, Truck, ReceiptText, RefreshCw, Map, Radio, Square } from "lucide-react";
+import { MapPin, Navigation, PackageCheck, ReceiptText, RefreshCw, Radio, Square } from "lucide-react";
 
 type Point = { lat:number; lng:number; updatedAt?:string };
 type Order = {
@@ -34,7 +34,7 @@ export default function OrderHub({user}:{user:User}){
   <div className="order-hub-head"><div><div className="eyebrow">YOUR PURCHASES & SALES</div><h3><PackageCheck size={21}/> Orders & tracking</h3><p>Follow every order, share a delivery pin and keep your payment documents.</p></div><button className="button button-small" onClick={()=>{setBusy(true);load().catch(e=>setError(e.message)).finally(()=>setBusy(false));}} disabled={busy}><RefreshCw size={14}/> Refresh</button></div>
   {message&&<p className="auth-message">{message}</p>}{error&&<p className="auth-error">{error}</p>}{busy&&<p className="auth-footnote">Loading orders…</p>}
   {!busy&&orders.length===0&&<p className="auth-footnote">Your orders will appear here after your first purchase or sale.</p>}
-  {orders.map(order=>{const isSeller=order.sellerUid===user.uid;const point=isSeller?order.deliveryLocation:order.trackingLocation;const canTrack=["dispatched","out_for_delivery"].includes(order.status);return <article className="order-card" key={order.id}>
+  {orders.map(order=>{const isSeller=order.sellerUid===user.uid;const canTrack=["dispatched","out_for_delivery"].includes(order.status);return <article className="order-card" key={order.id}>
    <div className="order-card-top"><div><b>{order.title||"SUNNET marketplace order"}</b><small>#{order.id.slice(0,12)} · {isSeller?"Your sale":"Your purchase"}</small></div><span className="order-status">{statusLabels[order.status]||order.status}</span></div>
    <div className="order-meta"><span>Qty: {order.quantity||1}</span><b>{money(Number(order.totalDue?.amountMinor??order.itemSubtotal?.amountMinor??0))}</b></div>
    <div className="order-steps">{["paid","processing","dispatched","out_for_delivery","delivered"].map((step,i)=><div key={step} className={["paid","processing","dispatched","out_for_delivery","delivered"].indexOf(order.status)>=i?"done":""}><i/>{statusLabels[step]}</div>)}</div>
