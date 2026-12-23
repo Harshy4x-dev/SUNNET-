@@ -442,3 +442,18 @@ main[data-page="ai"] > footer{display:none!important}
 .quick-view-save,.quick-view-compare{padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:transparent;color:var(--text,inherit);font-size:11px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
 .quick-view-save{color:var(--accent,#f9a008)}
 @media(max-width:650px){.quick-view-backdrop{padding:10px;align-items:start}.quick-view-modal{grid-template-columns:1fr;border-radius:20px;margin:auto}.quick-view-photo{min-height:220px;max-height:260px}.quick-view-photo img{min-height:220px;max-height:260px}.quick-view-details{padding:20px}.quick-view-details h2{font-size:28px}.quick-view-actions .button{flex-basis:100%}}
+
+/* Verified post-delivery seller reviews */
+.order-review{margin-top:15px;padding:16px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:16px;background:color-mix(in srgb,var(--accent,#f9a008) 5%,transparent)}
+.order-review-form{display:grid;gap:12px}
+.order-review-form>div:first-child{display:grid;gap:4px}
+.order-review-form>div:first-child b,.order-review-published b{font-size:13px}
+.order-review-form small,.order-review-published small{font-size:11px;color:var(--muted,#9aa8b6)}
+.review-stars{display:flex;gap:5px}
+.review-stars button{width:38px;height:38px;display:grid;place-items:center;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--muted);cursor:pointer}
+.review-stars button.active{color:var(--accent,#f9a008);border-color:var(--accent,#f9a008);background:color-mix(in srgb,var(--accent,#f9a008) 10%,transparent)}
+.order-review-form textarea{width:100%;min-height:78px;resize:vertical;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface,rgba(255,255,255,.04));color:var(--text,inherit);font:inherit;font-size:12px}
+.order-review-form .button{justify-self:start}
+.order-review-published{display:grid;gap:7px}
+.order-review-published b{display:flex;align-items:center;gap:7px;color:var(--accent,#f9a008)}
+.order-review-published p{margin:0;font-size:13px;line-height:1.6}
