@@ -207,3 +207,14 @@ main[data-page="seller-verification"] > footer{display:none!important}
 .standalone-page .auth-card>h3{font:600 22px "Space Grotesk"}
 .standalone-page .auth-card>p{color:var(--muted);font-size:13px;line-height:1.7}
 @media(max-width:650px){.standalone-page{width:calc(100% - 22px);margin:18px auto 38px;padding:20px 15px;border-radius:19px;min-height:calc(100vh - 115px)}.standalone-heading{margin-bottom:22px}.standalone-heading .text-link{margin-bottom:23px}}
+
+
+/* SUNNET geometric brand mark replaces decorative text symbols */
+.sunnet-geo-mark{display:inline-block;position:relative;width:34px;height:34px;transform:rotate(45deg);border:2px solid currentColor;border-radius:8px}
+.sunnet-geo-mark:before,.sunnet-geo-mark:after{content:"";position:absolute;inset:7px;border:1.5px solid currentColor;border-radius:3px}
+.sunnet-geo-mark:after{inset:13px;background:currentColor;border:0;border-radius:50%}
+.splash-continent,.country-ornament,.core-africa{display:grid;place-items:center}
+.splash-continent .sunnet-geo-mark{width:58px;height:58px}
+.country-ornament .sunnet-geo-mark{width:27px;height:27px}
+.core-africa .sunnet-geo-mark{width:25px;height:25px}
+.marquee-separator{display:inline-block;width:8px;height:8px;margin-left:14px;border:1px solid currentColor;transform:rotate(45deg);vertical-align:middle;opacity:.7}
