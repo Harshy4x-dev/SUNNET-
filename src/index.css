@@ -524,3 +524,25 @@ body{min-height:100vh;min-height:100dvh;overflow-x:hidden;padding-bottom:env(saf
   .hero{padding-top:calc(145px + env(safe-area-inset-top))}
   main[data-page="account"] .account-section{padding-top:calc(38px + env(safe-area-inset-top))}
 }
+
+
+/* SUNNET global account gateway */
+.account-section.standalone-page{min-height:calc(100svh - 150px);padding:120px 22px 80px;display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,480px);align-items:center;gap:clamp(30px,7vw,100px);position:relative;overflow:hidden;background:radial-gradient(55% 55% at 88% 15%,#f9a00813,transparent 68%),radial-gradient(45% 50% at 8% 85%,#38e1ff12,transparent 68%),linear-gradient(#ffffff08 1px,transparent 1px) 0 0/46px 46px,linear-gradient(90deg,#ffffff08 1px,transparent 1px) 0 0/46px 46px}
+.account-section.standalone-page:before,.account-section.standalone-page:after{content:"";position:absolute;pointer-events:none;border:1px solid #38e1ff20;border-radius:50%;width:520px;height:300px;right:-120px;top:12%;transform:rotate(-28deg);box-shadow:0 0 0 34px #38e1ff06,0 0 0 75px #38e1ff04}
+.account-section.standalone-page:after{width:610px;height:390px;right:-150px;top:9%;transform:rotate(32deg);border-color:#f9a00820}
+.account-section.standalone-page>*{position:relative;z-index:1}
+.account-section.standalone-page .account-intro{max-width:570px}
+.account-section.standalone-page .account-intro h2{font-size:clamp(44px,6vw,76px);line-height:1.02}
+.account-section.standalone-page .auth-card{width:100%;max-width:480px;padding:0 25px 25px;border-radius:27px;border:1px solid #38e1ff38;background:linear-gradient(155deg,#ffffff0d,#ffffff02),color-mix(in srgb,var(--card) 94%,transparent);box-shadow:0 28px 90px #0008,0 0 65px #38e1ff12;backdrop-filter:blur(20px);overflow:hidden}
+.gateway-kente{height:6px;margin:0 -25px 22px;background:repeating-linear-gradient(90deg,#f9a008 0 18px,#26385a 18px 26px,#1f7a5a 26px 44px,#c8553d 44px 52px,#f7f4ef 52px 56px)}
+.gateway-kente i{display:none}
+.gateway-brand{display:flex;align-items:center;gap:9px;margin-bottom:20px;font:700 20px "Space Grotesk";letter-spacing:-.05em}.gateway-brand>b,.gateway-brand>span+span{color:var(--orange)}.gateway-brand small{margin-left:auto;color:var(--cyan);font:9px "JetBrains Mono";letter-spacing:.12em}
+.gateway-country{width:100%;display:flex;align-items:center;gap:12px;padding:11px 13px;margin-bottom:22px;border:1px solid #38e1ff38;border-radius:15px;background:var(--bg);color:var(--ink);text-align:left;cursor:pointer;transition:.2s}.gateway-country:hover{border-color:var(--cyan);box-shadow:0 0 0 3px #38e1ff14}.gateway-country>svg{color:var(--cyan)}.gateway-country>span{display:grid;gap:3px;flex:1}.gateway-country small{color:var(--muted);font:9px "JetBrains Mono";letter-spacing:.13em}.gateway-country b{font-size:13px}.gateway-country em{color:var(--cyan);font:10px "JetBrains Mono";font-style:normal}
+.gateway-heading h3{font:700 29px/1.1 "Space Grotesk";letter-spacing:-.04em;margin:10px 0 8px}.gateway-heading p{font-size:12px;color:var(--muted);margin-bottom:18px}.gateway-heading .eyebrow{font-size:9px}
+.account-section.standalone-page .auth-tabs{margin-bottom:17px}
+.account-section.standalone-page .auth-form{gap:13px}
+.account-section.standalone-page .auth-form input{height:49px;border-radius:13px}
+.account-section.standalone-page .auth-submit{min-height:51px;border-radius:999px}
+.account-section.standalone-page .forgot-password{justify-self:end}
+@media(max-width:760px){.account-section.standalone-page{min-height:calc(100svh - 120px);grid-template-columns:1fr;gap:25px;padding:95px 16px 45px;align-content:start}.account-section.standalone-page:before{width:330px;height:230px;right:-190px;top:12%}.account-section.standalone-page:after{width:370px;height:260px;right:-210px;top:10%}.account-section.standalone-page .account-intro{max-width:100%}.account-section.standalone-page .account-intro h2{font-size:42px;margin:12px 0}.account-section.standalone-page .auth-card{max-width:100%;padding:0 18px 22px;border-radius:24px}.gateway-kente{margin:0 -18px 19px}.gateway-brand{margin-bottom:16px}.gateway-heading h3{font-size:26px}.gateway-brand small{font-size:8px}}
+@media(prefers-reduced-motion:reduce){.gateway-country{transition:none}}
