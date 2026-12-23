@@ -250,7 +250,7 @@ function App() {
 
   return (
     <main>
-      {showSplash && <div className="sunnet-splash" role="status" aria-label="Loading SUNNET"><div className="splash-brand"><span className="brand-mark"><span/></span><span>SUNNET</span></div><div className="splash-line"><i/></div><p>BUY. SELL. ADVERTISE. GROW.</p></div>}
+      {showSplash && <div className="sunnet-splash" role="status" aria-label="Loading SUNNET"><div className="splash-pattern" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/><i/><i/></div><div className="splash-brand"><span className="brand-mark"><span/></span><span>SUNNET</span></div><div className="splash-tagline">BUY. SELL. ADVERTISE. GROW.</div><div className="splash-line"><i/></div><p>MADE TO MOVE WITH YOU <span>✳</span></p></div>}
       <header className="topbar">
         <a className="brand" href="#" aria-label="SUNNET home"><span className="brand-mark" aria-hidden="true"><span/></span><span>SUNNET</span></a>
         <nav className={menuOpen ? "nav nav-open" : "nav"}>
