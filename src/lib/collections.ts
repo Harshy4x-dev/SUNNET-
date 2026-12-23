@@ -11,7 +11,27 @@ export const collections = {
   auctionBids: "auctionBids",
   reports: "reports",
   supportTickets: "supportTickets",
-  platformSettings: "platformSettings"
+  platformSettings: "platformSettings",
+  sellerStores: "sellerStores",
+  discoverPosts: "discoverPosts",
+  productQuestions: "productQuestions",
+  priceAlerts: "priceAlerts",
+  savedCollections: "savedCollections",
+  groupDeals: "groupDeals",
+  groupDealParticipants: "groupDealParticipants",
+  rewardAccounts: "rewardAccounts",
+  rewardEvents: "rewardEvents",
+  sellerFollows: "sellerFollows",
+  productReviews: "productReviews",
+  deliveryPartners: "deliveryPartners",
+  deliveryJobs: "deliveryJobs",
+  marketNotifications: "marketNotifications",
+  marketInsights: "marketInsights",
+  flashDeals: "flashDeals",
+  discountCodes: "discountCodes",
+  productViews: "productViews",
+  cartReminders: "cartReminders",
+  productReports: "productReports"
 } as const;
 
 /** Nigeria launch defaults. Fee calculation must be server-authoritative before checkout. */
