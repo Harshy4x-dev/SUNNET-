@@ -80,8 +80,8 @@ export interface CreateListingInput {
 export async function createProductListing(uid: string, input: CreateListingInput): Promise<string> {
   if (!db || !storage) throw new Error("SUNNET database and storage are not connected.");
   const seller = await getDoc(doc(db, "users", uid));
-  if (!seller.exists() || seller.data().role !== "seller" || seller.data().sellerVerification !== "verified" || seller.data().status !== "active") {
-    throw new Error("Only verified seller accounts can submit product listings.");
+  if (!seller.exists() || seller.data().sellerVerification !== "verified" || seller.data().status !== "active") {
+    throw new Error("Seller verification is required before submitting product listings.");
   }
   if (!marketplaceCategories.some(category => category.id === input.categoryId)) throw new Error("Choose a valid category.");
   if (!Number.isSafeInteger(input.priceAmountMinor) || input.priceAmountMinor < 1) throw new Error("Enter a valid product price.");
