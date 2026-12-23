@@ -1,12 +1,19 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+    function verifiedUser(uid) {
+      return request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true;
+    }
     function verifiedSeller(uid) {
-      return request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true
+      return verifiedUser(uid)
         && firestore.exists(/databases/(default)/documents/users/$(uid))
-        && firestore.get(/databases/(default)/documents/users/$(uid)).data.role == 'seller'
         && firestore.get(/databases/(default)/documents/users/$(uid)).data.sellerVerification == 'verified'
         && firestore.get(/databases/(default)/documents/users/$(uid)).data.status == 'active';
+    }
+    match /profile-photos/{uid}/{fileName} {
+      allow read: if true;
+      allow write: if verifiedUser(uid) && request.resource.size < 3 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp)');
     }
     match /listing-images/{uid}/{fileName} {
       allow read: if true;
