@@ -6,7 +6,7 @@ const OrderHub = lazy(() => import("./components/OrderHub"));
 const AdsStudio = lazy(() => import("./components/AdsStudio"));
 import { lazy, Suspense, useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowRight, Search, ShoppingBag, Heart, Plus, Minus, Trash2, Store, Megaphone, Globe2, Menu, X, Sun, Moon, ShieldCheck, Truck, Sparkles, UserRound, LogOut, Smartphone, Shirt, Armchair, CarFront, Laptop, Apple, Dumbbell, Building2, BriefcaseBusiness, Baby, HeartPulse, BookOpen, Factory, Sprout, Shapes, Wallet } from "lucide-react";
+import { ArrowRight, Search, ShoppingBag, Heart, Plus, Minus, Trash2, Store, Megaphone, Globe2, Menu, X, Sun, Moon, ShieldCheck, Truck, Sparkles, UserRound, LogOut, Eye, EyeOff, Smartphone, Shirt, Armchair, CarFront, Laptop, Apple, Dumbbell, Building2, BriefcaseBusiness, Baby, HeartPulse, BookOpen, Factory, Sprout, Shapes, Wallet } from "lucide-react";
 import { firebaseConfigured, auth } from "./lib/firebase";
 import { ensureUserProfile, savePreferredCountry } from "./lib/profiles";
 import { submitSellerVerification } from "./lib/sellerVerification";
@@ -16,7 +16,7 @@ import { addToCart, getCartItems, removeFromCart, setCartQuantity, type CartItem
 import { getWishlistIds, toggleWishlist } from "./lib/wishlist";
 import type { ProductListing } from "./types/marketplace";
 import { marketplaceCategories } from "./data/categories";
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, onAuthStateChanged, signOut, type User } from "firebase/auth";
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, onAuthStateChanged, signOut, type User } from "firebase/auth";
 
 const categoryIcons = {
   "phones-electronics": Smartphone, fashion: Shirt, "home-living": Armchair,
@@ -65,6 +65,8 @@ function App() {
   const [displayName, setDisplayName] = useState("");
     const [password, setPassword] = useState("");
   const [passwordConfirm, setPasswordConfirm] = useState("");
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const [resetBusy, setResetBusy] = useState(false);
   const [authMessage, setAuthMessage] = useState("");
   const [authError, setAuthError] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
@@ -280,6 +282,21 @@ function App() {
     } finally { setVerificationBusy(false); }
   };
 
+  const resetPassword = async () => {
+    setAuthError(""); setAuthMessage("");
+    if (!auth) { setAuthError("Authentication is not connected yet."); return; }
+    const cleanEmail = email.trim();
+    if (!cleanEmail) { setAuthError("Enter your email address first, then choose Forgot password."); return; }
+    setResetBusy(true);
+    try {
+      await sendPasswordResetEmail(auth, cleanEmail);
+      setAuthMessage("Password reset link sent. Check your inbox and spam folder.");
+    } catch (error) {
+      const code = error && typeof error === "object" && "code" in error ? String((error as {code:string}).code) : "";
+      setAuthError(code === "auth/user-not-found" ? "No SUNNET account was found for that email address." : code === "auth/invalid-email" ? "Enter a valid email address." : "We couldn't send the reset link. Please try again.");
+    } finally { setResetBusy(false); }
+  };
+
   const submitAuth = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setAuthError("");
@@ -326,6 +343,7 @@ function App() {
     <main data-page={page}>
       {showSplash && <div className="sunnet-splash" role="status" aria-label="Loading SUNNET"><div className="splash-pattern" aria-hidden="true"><i/><i/><i/><i/><i/><i/><i/><i/><i/></div><div className="splash-continent" aria-hidden="true"><span className="sunnet-geo-mark"/></div><div className="splash-brand"><span className="brand-mark"><span/></span><span>SUNNET</span></div><div className="splash-tagline">BUY. SELL. ADVERTISE. GROW.</div><div className="splash-line"><i/></div><p>ROOTED IN AFRICA. OPEN TO THE WORLD.</p></div>}
       {countryPickerOpen && <div className="country-overlay" role="dialog" aria-modal="true" aria-labelledby="country-title"><div className="country-experience"><div className="country-experience-art" aria-hidden="true"><div className="country-globe"><Globe2 size={84} strokeWidth={0.8}/><span>ONE WORLD<br/>MANY MARKETS</span></div><i className="country-orbit orbit-a"/><i className="country-orbit orbit-b"/><span className="country-coordinate">SUNNET / GLOBAL ACCESS</span><span className="country-art-stamp">S</span></div><div className="country-experience-content"><div className="country-topline"><span className="eyebrow">YOUR MARKET. YOUR WORLD.</span><span className="country-step">01 / 01</span></div><h2 id="country-title">Where should we <em>take you?</em></h2><p>Choose your market and SUNNET will bring forward the products, sellers and offers closest to you.</p><label className="country-search"><Search size={18}/><input autoFocus value={countrySearch} onChange={event => setCountrySearch(event.target.value)} placeholder="Search a country or country code…"/><span>⌘ K</span></label><div className="country-featured-label">POPULAR MARKETS <span>SELECT ONE</span></div><div className="country-featured">{featuredCountries.map(country => <button key={country.code} className={countryDraft===country.code?"country-choice active":"country-choice"} onClick={()=>setCountryDraft(country.code)}><span className="country-code">{country.code}</span><span>{country.name}</span>{countryDraft===country.code&&<span className="country-check">✓</span>}</button>)}</div><div className="country-results-heading"><span>{countrySearch?"MATCHING COUNTRIES":"ALL MARKETS"}</span><span>{filteredCountries.length} SHOWN</span></div><div className="country-results">{filteredCountries.map(country=><button key={country.code} className={countryDraft===country.code?"country-result selected":"country-result"} onClick={()=>setCountryDraft(country.code)}><span className="country-result-code">{country.code}</span><span>{country.name}</span>{countryDraft===country.code&&<span className="country-result-check">✓</span>}</button>)}</div><div className="country-footer"><span><ShieldCheck size={15}/> Your market can be changed anytime.</span><button className="button country-confirm" onClick={chooseCountry}>Enter {countries.find(country=>country.code===countryDraft)?.name ?? "market"} <ArrowRight size={16}/></button></div></div></div></div>
+      {menuOpen && <button className="mobile-nav-backdrop" aria-label="Close navigation" onClick={() => setMenuOpen(false)}/>}
       <header className="topbar">
         <a className="brand" href="#" aria-label="SUNNET home"><span className="brand-mark" aria-hidden="true"><span/></span><span>SUNNET</span></a>
         <nav className={menuOpen ? "nav nav-open" : "nav"}>
@@ -453,9 +471,10 @@ function App() {
             {authMode==="register" && <label>Full name<input type="text" required minLength={2} autoComplete="name" value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="Your full name"/></label>}
             
             <label>Email address<input type="email" required autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} placeholder="you@example.com"/></label>
-            <label>Password<input type="password" required minLength={6} autoComplete={authMode==="register"?"new-password":"current-password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 6 characters"/></label>
+            <label className="password-field">Password<span className="password-input-wrap"><input type={passwordVisible?"text":"password"} required minLength={6} autoComplete={authMode==="register"?"new-password":"current-password"} value={password} onChange={e=>setPassword(e.target.value)} placeholder="At least 6 characters"/><button type="button" className="password-visibility" aria-label={passwordVisible?"Hide password":"Show password"} onClick={()=>setPasswordVisible(value=>!value)}>{passwordVisible?<EyeOff size={17}/>:<Eye size={17}/>}</button></span></label>
             {authMode==="register" && <label>Confirm password<input type="password" required minLength={6} autoComplete="new-password" value={passwordConfirm} onChange={e=>setPasswordConfirm(e.target.value)} placeholder="Re-enter your password"/></label>}
             <button className="button auth-submit" type="submit" disabled={authBusy || !firebaseConfigured}>{authBusy ? "Please wait…" : authMode==="register" ? "Create account" : "Log in"} <ArrowRight size={16}/></button>
+            {authMode==="login" && <button type="button" className="forgot-password" onClick={resetPassword} disabled={resetBusy}>{resetBusy?"Sending reset link…":"Forgot password?"}</button>}
             <small className="auth-footnote">Email verification is required. Your account actions will be handled securely through Firebase Authentication.</small>
           </form>
         </div>}
