@@ -1,4 +1,4 @@
-import { doc, getDoc, serverTimestamp, setDoc } from "firebase/firestore";
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import type { User } from "firebase/auth";
 import { db } from "./firebase";
 
@@ -43,4 +43,12 @@ export async function getSellerProfile(uid: string): Promise<{ role?: string; se
   if (!db) return null;
   const snapshot = await getDoc(doc(db, "users", uid));
   return snapshot.exists() ? snapshot.data() as { role?: string; sellerVerification?: string; status?: string } : null;
+}
+
+
+/** Persist the user's preferred marketplace country to their single SUNNET profile. */
+export async function savePreferredCountry(uid: string, countryCode: string, countryName: string): Promise<void> {
+  if (!db) throw new Error("SUNNET database is not connected.");
+  if (!/^[A-Z]{2}$/.test(countryCode) || !countryName.trim()) throw new Error("Choose a valid country.");
+  await updateDoc(doc(db, "users", uid), { countryCode, countryName: countryName.trim(), updatedAt: serverTimestamp() });
 }
