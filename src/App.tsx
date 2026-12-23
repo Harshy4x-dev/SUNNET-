@@ -6,7 +6,7 @@ import OrderHub from "./components/OrderHub";
 import AdsStudio from "./components/AdsStudio";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowRight, Search, ShoppingBag, Heart, Plus, Minus, Trash2, Store, Megaphone, Globe2, Menu, X, Sun, Moon, ShieldCheck, Truck, Sparkles, UserRound, LogOut, Smartphone, Shirt, Armchair, CarFront, Laptop, Apple, Dumbbell, Building2, BriefcaseBusiness, Baby, HeartPulse, BookOpen, Factory, Sprout, Shapes } from "lucide-react";
+import { ArrowRight, Search, ShoppingBag, Heart, Plus, Minus, Trash2, Store, Megaphone, Globe2, Menu, X, Sun, Moon, ShieldCheck, Truck, Sparkles, UserRound, LogOut, Smartphone, Shirt, Armchair, CarFront, Laptop, Apple, Dumbbell, Building2, BriefcaseBusiness, Baby, HeartPulse, BookOpen, Factory, Sprout, Shapes, Wallet } from "lucide-react";
 import { firebaseConfigured, auth } from "./lib/firebase";
 import { ensureUserProfile, savePreferredCountry } from "./lib/profiles";
 import { submitSellerVerification } from "./lib/sellerVerification";
