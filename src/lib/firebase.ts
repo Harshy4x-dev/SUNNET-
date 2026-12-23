@@ -2,7 +2,6 @@ import { initializeApp, getApps, type FirebaseApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 import { getStorage } from "firebase/storage";
-import { getAnalytics, isSupported } from "firebase/analytics";
 
 // SUNNET's public Firebase web configuration. Environment variables can
 // override these defaults for preview/production environments.
@@ -24,7 +23,3 @@ export const auth = app ? getAuth(app) : null;
 export const db = app ? getFirestore(app) : null;
 export const storage = app ? getStorage(app) : null;
 
-// Analytics is optional and only initializes in supported browser environments.
-export const analyticsReady = app
-  ? isSupported().then((supported) => supported ? getAnalytics(app) : null).catch(() => null)
-  : Promise.resolve(null);
