@@ -5,7 +5,7 @@ import OrderHub from "./components/OrderHub";
 import AdsStudio from "./components/AdsStudio";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { ArrowRight, Search, ShoppingBag, Heart, Plus, Minus, Trash2, Store, Megaphone, Globe2, Menu, X, Sun, Moon, ShieldCheck, Truck, Sparkles, UserRound, LogOut } from "lucide-react";
+import { ArrowRight, Search, ShoppingBag, Heart, Plus, Minus, Trash2, Store, Megaphone, Globe2, Menu, X, Sun, Moon, ShieldCheck, Truck, Sparkles, UserRound, LogOut, Smartphone, Shirt, Armchair, CarFront, Laptop, Apple, Dumbbell, Building2, BriefcaseBusiness, Baby, HeartPulse, BookOpen, Factory, Sprout, Shapes } from "lucide-react";
 import { firebaseConfigured, auth } from "./lib/firebase";
 import { ensureUserProfile, savePreferredCountry } from "./lib/profiles";
 import { submitSellerVerification } from "./lib/sellerVerification";
@@ -17,7 +17,14 @@ import type { ProductListing } from "./types/marketplace";
 import { marketplaceCategories } from "./data/categories";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, onAuthStateChanged, signOut, type User } from "firebase/auth";
 
-const categories = marketplaceCategories.map(({ name, description, symbol }) => [name, description, symbol] as const);
+const categoryIcons = {
+  "phones-electronics": Smartphone, fashion: Shirt, "home-living": Armchair,
+  vehicles: CarFront, computers: Laptop, "beauty-care": Sparkles,
+  "food-groceries": Apple, "sports-outdoors": Dumbbell, property: Building2,
+  "jobs-services": BriefcaseBusiness, "baby-kids": Baby, "health-personal": HeartPulse,
+  "books-stationery": BookOpen, "industrial-equipment": Factory, agriculture: Sprout, other: Shapes
+};
+const categories = marketplaceCategories.map(({ name, description, id }) => [name, description, id] as const);
 const countryCodes = ["AD","AE","AF","AG","AI","AL","AM","AO","AQ","AR","AS","AT","AU","AW","AX","AZ","BA","BB","BD","BE","BF","BG","BH","BI","BJ","BL","BM","BN","BO","BQ","BR","BS","BT","BV","BW","BY","BZ","CA","CC","CD","CF","CG","CH","CI","CK","CL","CM","CN","CO","CR","CU","CV","CW","CX","CY","CZ","DE","DJ","DK","DM","DO","DZ","EC","EE","EG","EH","ER","ES","ET","FI","FJ","FK","FM","FO","FR","GA","GB","GD","GE","GF","GG","GH","GI","GL","GM","GN","GP","GQ","GR","GS","GT","GU","GW","GY","HK","HM","HN","HR","HT","HU","ID","IE","IL","IM","IN","IO","IQ","IR","IS","IT","JE","JM","JO","JP","KE","KG","KH","KI","KM","KN","KP","KR","KW","KY","KZ","LA","LB","LC","LI","LK","LR","LS","LT","LU","LV","LY","MA","MC","MD","ME","MF","MG","MH","MK","ML","MM","MN","MO","MP","MQ","MR","MS","MT","MU","MV","MW","MX","MY","MZ","NA","NC","NE","NF","NG","NI","NL","NO","NP","NR","NU","NZ","OM","PA","PE","PF","PG","PH","PK","PL","PM","PN","PR","PS","PT","PW","PY","QA","RE","RO","RS","RU","RW","SA","SB","SC","SD","SE","SG","SH","SI","SJ","SK","SL","SM","SN","SO","SR","SS","ST","SV","SX","SY","SZ","TC","TD","TF","TG","TH","TJ","TK","TL","TM","TN","TO","TR","TT","TV","TW","TZ","UA","UG","UM","US","UY","UZ","VA","VC","VE","VG","VI","VN","VU","WF","WS","YE","YT","ZA","ZM","ZW"];
 const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
 const countryCurrencies: Record<string,string> = {"NG":"NGN","US":"USD","GB":"GBP","CA":"CAD","AU":"AUD","NZ":"NZD","EU":"EUR","DE":"EUR","FR":"EUR","IT":"EUR","ES":"EUR","NL":"EUR","IE":"EUR","PT":"EUR","BE":"EUR","AT":"EUR","FI":"EUR","GR":"EUR","KE":"KES","GH":"GHS","ZA":"ZAR","UG":"UGX","TZ":"TZS","RW":"RWF","ZM":"ZMW","BW":"BWP","EG":"EGP","MA":"MAD","IN":"INR","JP":"JPY","CN":"CNY","HK":"HKD","SG":"SGD","AE":"AED","SA":"SAR","TR":"TRY","BR":"BRL","MX":"MXN","CH":"CHF","SE":"SEK","NO":"NOK","DK":"DKK","PL":"PLN"};
@@ -326,7 +333,7 @@ function App() {
 
       <section className="section" id="explore">
         <div className="section-heading"><div><div className="eyebrow">YOUR WORLD, IN ONE PLACE</div><h2>Explore what's <em>possible.</em></h2><p>From everyday essentials to your next big find, start somewhere good.</p></div><a className="text-link" href="#categories">Browse categories <ArrowRight size={16}/></a></div>
-        <div className="category-grid" id="categories">{categories.map(([name,desc,symbol],i) => <a className="category-card" href="#products" onClick={() => setActiveCategory(marketplaceCategories.find(category => category.name === name)?.id ?? "")} key={name}><span className="category-symbol">{symbol}</span><span className="category-index">0{i+1}</span><h3>{name}</h3><p>{desc}</p><ArrowRight className="category-arrow" size={18}/></a>)}</div>
+        <div className="category-grid" id="categories">{categories.map(([name,desc,id],i) => { const CategoryIcon = categoryIcons[id as keyof typeof categoryIcons] ?? Shapes; return <a className="category-card" href="#products" onClick={() => setActiveCategory(id)} key={id}><span className="category-symbol"><CategoryIcon size={29} strokeWidth={1.6} aria-hidden="true"/></span><span className="category-index">0{i+1}</span><h3>{name}</h3><p>{desc}</p><ArrowRight className="category-arrow" size={18}/></a>; })}</div>
       </section>
 
       <section className="section products-section" id="products">
