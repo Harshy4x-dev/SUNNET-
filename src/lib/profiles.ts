@@ -12,6 +12,10 @@ export async function ensureUserProfile(user: User): Promise<void> {
   const profileRef = doc(db, "users", user.uid);
   const existing = await getDoc(profileRef);
   if (existing.exists()) {
+    const preferredCountry = localStorage.getItem("sunnet-country");
+    if (preferredCountry && /^[A-Z]{2}$/.test(preferredCountry) && existing.data().countryCode !== preferredCountry) {
+      await updateDoc(profileRef, { countryCode: preferredCountry, updatedAt: serverTimestamp() });
+    }
     localStorage.removeItem(pendingProfileKey(user.uid));
     return;
   }
@@ -31,7 +35,7 @@ export async function ensureUserProfile(user: User): Promise<void> {
     displayName,
     status: "active",
     emailVerified: true,
-    countryCode: "NG",
+    countryCode: localStorage.getItem("sunnet-country") || "NG",
     sellerVerification: "unverified",
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()
