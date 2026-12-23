@@ -3,9 +3,17 @@ import type { ChangeEvent, FormEvent } from "react";
 import type { User } from "firebase/auth";
 import { updateProfile } from "firebase/auth";
 import { doc, getDoc, serverTimestamp, updateDoc } from "firebase/firestore";
-import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { Camera, Save, UserRound } from "lucide-react";
-import { db, storage } from "../lib/firebase";
+import { db } from "../lib/firebase";
+
+type CloudinarySignature = {
+  cloudName: string;
+  apiKey: string;
+  timestamp: number;
+  folder: string;
+  publicId: string;
+  signature: string;
+};
 
 export default function ProfilePanel({ user }: { user: User }) {
   const [name,setName]=useState(user.displayName ?? "");
@@ -35,19 +43,37 @@ export default function ProfilePanel({ user }: { user: User }) {
     if(selected.size>3*1024*1024){setError("Your profile photo must be 3 MB or smaller.");event.target.value="";return;}
     setFile(selected);
   };
+  const uploadProfilePhoto=async(selected:File)=>{
+    const token=await user.getIdToken();
+    const signatureResponse=await fetch("/api/profile-photo-signature",{
+      method:"POST",
+      headers:{Authorization:`Bearer ${token}`}
+    });
+    const signatureData=await signatureResponse.json().catch(()=>({}));
+    if(!signatureResponse.ok)throw new Error(signatureData.error||"Could not prepare your photo upload.");
+    const signed=signatureData as CloudinarySignature;
+    const form=new FormData();
+    form.append("file",selected);
+    form.append("api_key",signed.apiKey);
+    form.append("timestamp",String(signed.timestamp));
+    form.append("folder",signed.folder);
+    form.append("public_id",signed.publicId);
+    form.append("overwrite","true");
+    form.append("signature",signed.signature);
+    const uploadResponse=await fetch(`https://api.cloudinary.com/v1_1/${signed.cloudName}/image/upload`,{method:"POST",body:form});
+    const uploadData=await uploadResponse.json().catch(()=>({}));
+    if(!uploadResponse.ok)throw new Error(uploadData.error?.message||"Cloud photo upload failed. Please try again.");
+    if(typeof uploadData.secure_url!=="string")throw new Error("The photo service did not return a secure image URL.");
+    return uploadData.secure_url as string;
+  };
   const save=async(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault();setBusy(true);setError("");setMessage("");
     try{
-      if(!db||!storage)throw new Error("SUNNET profile storage is not configured.");
+      if(!db)throw new Error("SUNNET profile database is not configured.");
       const cleanName=name.trim();
       if(cleanName.length<2)throw new Error("Enter your full name.");
       let nextPhoto=photo;
-      if(file){
-        const extension=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
-        const photoRef=ref(storage,`profile-photos/${user.uid}/avatar.${extension}`);
-        await uploadBytes(photoRef,file,{contentType:file.type,cacheControl:"public,max-age=3600"});
-        nextPhoto=await getDownloadURL(photoRef);
-      }
+      if(file)nextPhoto=await uploadProfilePhoto(file);
       await updateDoc(doc(db,"users",user.uid),{displayName:cleanName,phoneNumber:phone.trim(),photoURL:nextPhoto,updatedAt:serverTimestamp()});
       await updateProfile(user,{displayName:cleanName,photoURL:nextPhoto||null});
       setPhoto(nextPhoto);setFile(null);setMessage("Your SUNNET profile has been updated.");
