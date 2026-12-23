@@ -299,3 +299,43 @@ main[data-page="ai"] > footer{display:none!important}
 .section,.how-section,.story-section,.business-section,.cart-section,.account-section{content-visibility:auto;contain-intrinsic-size:auto 700px}
 .component-loading{min-height:72px;display:grid;place-items:center;color:var(--muted);font-size:12px;border:1px solid var(--line);border-radius:12px;margin:12px 0;padding:16px}
 .product-image img{content-visibility:auto; contain-intrinsic-size:220px 210px}
+
+/* SUNNET world-market selector — immersive market passport */
+.country-overlay{overflow-y:auto;align-items:center;padding:clamp(12px,3vw,34px);background:radial-gradient(ellipse at 16% 18%,#1f7a5a33,transparent 35%),radial-gradient(ellipse at 85% 90%,#f9a00820,transparent 38%),rgba(2,8,17,.94);backdrop-filter:blur(28px)}
+.country-experience{width:min(1120px,100%);min-height:min(760px,calc(100dvh - 36px));display:grid;grid-template-columns:.78fr 1.22fr;overflow:hidden;border:1px solid #ffffff20;border-radius:30px;background:#081426;box-shadow:0 45px 140px #000b;color:#f4f5ef}
+.country-experience-art{position:relative;min-height:100%;overflow:hidden;display:grid;place-items:center;background:radial-gradient(circle at 50% 44%,#1f7a5a55,transparent 47%),linear-gradient(155deg,#102c32,#071323 68%,#111d2a)}
+.country-experience-art:before{content:"";position:absolute;inset:0;background-image:linear-gradient(#ffffff0a 1px,transparent 1px),linear-gradient(90deg,#ffffff0a 1px,transparent 1px);background-size:42px 42px;mask-image:radial-gradient(ellipse at center,#000,transparent 78%)}
+.country-globe{position:relative;z-index:2;width:220px;height:220px;border:1px solid #f9a00888;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#f9a008;background:radial-gradient(circle at 40% 30%,#1f7a5a55,#091522 72%);box-shadow:0 0 0 18px #f9a0080b,0 0 0 38px #1f7a5a0c,0 0 85px #1f7a5a30}
+.country-globe span{font:9px "JetBrains Mono";letter-spacing:.2em;text-align:center;line-height:1.8}
+.country-orbit{position:absolute;width:360px;height:150px;border:1px solid #f9a00844;border-radius:50%;transform:rotate(-32deg)}
+.country-orbit.orbit-b{width:430px;height:230px;transform:rotate(47deg);border-color:#1f7a5a88}
+.country-coordinate{position:absolute;left:28px;bottom:26px;color:#aebcce;font:9px "JetBrains Mono";letter-spacing:.16em}
+.country-art-stamp{position:absolute;right:30px;top:25px;color:#f9a008;font:700 42px "Space Grotesk";opacity:.55}
+.country-experience-content{min-width:0;padding:clamp(22px,4vw,52px);display:flex;flex-direction:column}
+.country-topline{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.country-step,.country-featured-label,.country-results-heading{font:9px "JetBrains Mono";letter-spacing:.13em;color:#91a5b8}
+.country-experience-content h2{font:600 clamp(36px,5vw,58px)/.99 "Space Grotesk";letter-spacing:-.06em;margin:34px 0 14px;max-width:520px}
+.country-experience-content h2 em{color:#f9a008;font-style:normal}
+.country-experience-content>p{max-width:490px;color:#aebcce;font-size:13px;line-height:1.8;margin:0 0 23px}
+.country-search{height:54px;display:flex;align-items:center;gap:12px;padding:0 15px;border:1px solid #ffffff26;border-radius:13px;background:#ffffff09;color:#f9a008}
+.country-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#f4f5ef;font:13px "DM Sans"}
+.country-search input::placeholder{color:#8293a7}
+.country-search>span{font:9px "JetBrains Mono";color:#8293a7;white-space:nowrap}
+.country-featured-label{display:flex;justify-content:space-between;margin:25px 0 11px}
+.country-featured{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.country-choice{position:relative;min-width:0;display:flex;align-items:center;gap:9px;padding:11px 9px;border:1px solid #ffffff1c;border-radius:10px;background:#ffffff07;color:#e9eef4;text-align:left;font-size:11px;cursor:pointer}
+.country-choice.active{border-color:#f9a008;background:#f9a00813}
+.country-code,.country-result-code{width:30px;height:26px;flex:0 0 30px;display:grid;place-items:center;border-radius:7px;background:#1f7a5a33;color:#8fe0b8;font:9px "JetBrains Mono"}
+.country-check{margin-left:auto;color:#f9a008}
+.country-results-heading{display:flex;justify-content:space-between;margin:24px 0 9px}
+.country-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;max-height:150px;overflow:auto;padding-right:4px}
+.country-result{min-width:0;display:flex;align-items:center;gap:8px;padding:8px;border:1px solid transparent;border-radius:8px;background:transparent;color:#d5deea;text-align:left;font-size:10px;cursor:pointer}
+.country-result:hover,.country-result.selected{background:#ffffff0b;border-color:#ffffff25}
+.country-result-code{width:25px;height:23px;flex-basis:25px;font-size:8px;background:#ffffff10;color:#aebcce}
+.country-result-check{margin-left:auto;color:#f9a008}
+.country-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:auto;padding-top:20px}
+.country-footer>span{display:flex;align-items:center;gap:7px;color:#91a5b8;font-size:10px}
+.country-footer>span svg{color:#8fe0b8}
+.country-confirm{width:auto;min-width:175px;margin:0;padding:14px 17px}
+@media(max-width:760px){.country-overlay{padding:10px;align-items:flex-start}.country-experience{grid-template-columns:1fr;min-height:0;border-radius:22px}.country-experience-art{min-height:145px;max-height:145px}.country-globe{width:110px;height:110px;gap:5px}.country-globe svg{width:38px;height:38px}.country-globe span{font-size:6px}.country-orbit{width:220px;height:90px}.country-orbit.orbit-b{width:260px;height:110px}.country-coordinate{left:15px;bottom:12px;font-size:7px}.country-art-stamp{right:18px;top:12px;font-size:28px}.country-experience-content{padding:22px 18px}.country-experience-content h2{font-size:38px;margin:22px 0 10px}.country-experience-content>p{font-size:11px;margin-bottom:17px}.country-featured{grid-template-columns:repeat(2,minmax(0,1fr))}.country-results{grid-template-columns:repeat(2,minmax(0,1fr));max-height:130px}.country-footer{align-items:stretch;flex-direction:column}.country-footer .country-confirm{width:100%}}
+@media(max-width:390px){.country-choice{font-size:10px;padding:9px 7px}.country-code{width:25px;flex-basis:25px}.country-experience-content h2{font-size:34px}}
