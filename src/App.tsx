@@ -87,7 +87,7 @@ function App() {
   const [adminBusy, setAdminBusy] = useState(false);
 
   useEffect(() => {
-    const syncPage = () => setPage(window.location.hash === "#/profile" ? "profile" : window.location.hash === "#/seller-verification" ? "seller-verification" : window.location.hash === "#/admin" ? "admin" : "home");
+    const syncPage = () => setPage(window.location.hash === "#/profile" ? "profile" : window.location.hash === "#/seller-verification" ? "seller-verification" : window.location.hash === "#/admin" ? "admin" : window.location.hash === "#/ai" ? "ai" : "home");
     window.addEventListener("hashchange", syncPage);
     return () => window.removeEventListener("hashchange", syncPage);
   }, []);
