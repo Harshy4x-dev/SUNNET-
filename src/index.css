@@ -546,3 +546,19 @@ body{min-height:100vh;min-height:100dvh;overflow-x:hidden;padding-bottom:env(saf
 .account-section.standalone-page .forgot-password{justify-self:end}
 @media(max-width:760px){.account-section.standalone-page{min-height:calc(100svh - 120px);grid-template-columns:1fr;gap:25px;padding:95px 16px 45px;align-content:start}.account-section.standalone-page:before{width:330px;height:230px;right:-190px;top:12%}.account-section.standalone-page:after{width:370px;height:260px;right:-210px;top:10%}.account-section.standalone-page .account-intro{max-width:100%}.account-section.standalone-page .account-intro h2{font-size:42px;margin:12px 0}.account-section.standalone-page .auth-card{max-width:100%;padding:0 18px 22px;border-radius:24px}.gateway-kente{margin:0 -18px 19px}.gateway-brand{margin-bottom:16px}.gateway-heading h3{font-size:26px}.gateway-brand small{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.gateway-country{transition:none}}
+
+
+/* SUNNET wallet-style email OTP verification */
+.sunnet-otp-card{display:flex;flex-direction:column;align-items:stretch;gap:13px}
+.sunnet-otp-card .otp-emblem{width:54px;height:54px;display:grid;place-items:center;border:1px solid #f9a00855;border-radius:17px;background:linear-gradient(145deg,#f9a00820,#38e1ff10);color:var(--orange,#f9a008);box-shadow:0 0 30px #f9a00812}
+.sunnet-otp-card h3{font:700 clamp(26px,4vw,34px)/1.1 "Space Grotesk";letter-spacing:-.04em;margin:0}
+.sunnet-otp-card>p{margin:0;color:var(--muted);font-size:13px;line-height:1.7}
+.sunnet-otp-card>p b{color:var(--ink);overflow-wrap:anywhere}
+.otp-code-label{margin-top:7px;color:var(--muted);font:700 9px "JetBrains Mono";letter-spacing:.16em}
+.otp-code-input{width:100%;height:66px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--orange,#f9a008) 42%,var(--line));border-radius:15px;background:var(--bg);color:var(--ink);text-align:center;font:700 29px "JetBrains Mono";letter-spacing:.42em;outline:none;box-shadow:inset 0 0 22px #0002}
+.otp-code-input:focus{border-color:var(--cyan,#38e1ff);box-shadow:0 0 0 4px #38e1ff18}
+.sunnet-otp-card .auth-submit{width:100%;margin-top:4px}
+.otp-resend-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 0;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
+.otp-resend-row button{border:0;background:transparent;color:var(--orange,#f9a008);font:700 11px "DM Sans";cursor:pointer}
+.otp-resend-row button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:760px){.sunnet-otp-card{padding:22px 18px!important}.otp-code-input{height:62px;font-size:26px;letter-spacing:.34em}}
