@@ -29,7 +29,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         db.collection("orders").where("buyerUid", "==", user.uid).get(),
         db.collection("orders").where("sellerUid", "==", user.uid).get()
       ]);
-      const docs = new Map<string, FirebaseFirestore.QueryDocumentSnapshot>();
+      const docs = new Map<string, any>();
       [...asBuyer.docs, ...asSeller.docs].forEach(doc => docs.set(doc.id, doc));
       const orders = [...docs.values()].map(doc => {
         const data = doc.data();
@@ -59,7 +59,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (!validPoint(body?.location)) throw new Error("A valid GPS location is required.");
         if (["delivered", "cancelled"].includes(String(order.status))) throw new Error("This order is no longer active.");
         transaction.update(orderRef, { deliveryLocation: { lat: Number(body.location.lat), lng: Number(body.location.lng), sharedAt: now }, updatedAt: now,
-          trackingEvents: FieldValue.arrayUnion({ status: "destination_shared", note: "Buyer shared a delivery pin.", at: now }) });
+          trackingEvents: FieldValue.arrayUnion({ status: "destination_shared", note: "Buyer shared a delivery pin.", at: new Date() }) });
         return;
       }
       if (action === "share_location") {
@@ -80,7 +80,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         };
         if (!transitions[current]?.includes(next)) throw new Error("This order status transition is not allowed.");
         const labels: Record<string,string> = { processing:"Seller is preparing your order.", dispatched:"Order has been dispatched.", out_for_delivery:"Your order is out for delivery.", delivered:"Order delivered successfully." };
-        const event = { status: next, note: labels[next], at: now };
+        const event = { status: next, note: labels[next], at: new Date() };
         transaction.update(orderRef, { status: next, updatedAt: now, trackingEvents: FieldValue.arrayUnion(event),
           ...(next === "delivered" ? { deliveredAt: now, trackingLocation: FieldValue.delete() } : {}) });
         return;
