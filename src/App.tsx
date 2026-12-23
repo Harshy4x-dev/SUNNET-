@@ -142,12 +142,13 @@ function App() {
   const featuredCountries = ["NG","GH","KE","ZA","GB","US"].map(code => countries.find(country => country.code === code)).filter((country): country is {code:string;name:string} => Boolean(country));
 
   useEffect(() => {
-    if (!auth) return;
+    const activeAuth = auth;
+    if (!activeAuth) return;
     let active = true;
     let unsubscribe: (() => void) | undefined;
     authPersistenceReady.then(() => {
       if (!active) return;
-      unsubscribe = onAuthStateChanged(auth, (nextUser) => {
+      unsubscribe = onAuthStateChanged(activeAuth, (nextUser) => {
         setUser(nextUser);
         setIsSunnetAdmin(false);
         if (nextUser?.emailVerified) {
