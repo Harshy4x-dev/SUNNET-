@@ -39,9 +39,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
       const listingCountry = String(data.countryCode ?? "NG");
       const itemCurrency = String(data.price?.currency ?? "NGN");
-      const supportedCurrencies = ["NGN", "USD", "GBP", "EUR", "KES", "GHS", "ZAR"];
+      const supportedCurrencies = ["NGN"];
       if (listingCountry !== buyerCountry) return res.status(409).json({ error: "Your cart contains an item from another country. Change your marketplace country or remove that item." });
-      if (!supportedCurrencies.includes(itemCurrency)) return res.status(409).json({ error: `Checkout in ${itemCurrency} is not available yet. Browse products in a supported payment market.` });
+      if (!supportedCurrencies.includes(itemCurrency)) return res.status(409).json({ error: `International checkout for ${itemCurrency} is being prepared. SUNNET currently accepts NGN payments only.` });
       if (checkoutCurrency && checkoutCurrency !== itemCurrency) return res.status(409).json({ error: "Your cart must contain products priced in one currency." });
       checkoutCurrency = itemCurrency;
       const unitPriceMinor = Number(data.price?.amountMinor);
