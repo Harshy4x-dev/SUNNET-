@@ -96,3 +96,20 @@
 
 .sunnet-ai-panel{width:100%;margin:24px 0;padding:22px;border:1px solid rgba(83,214,194,.24);border-radius:22px;background:linear-gradient(145deg,rgba(83,214,194,.075),rgba(255,255,255,.025));text-align:left}.sunnet-ai-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.sunnet-ai-head .eyebrow{display:flex;align-items:center;gap:6px;color:#53d6c2}.sunnet-ai-head h3{display:flex;align-items:center;gap:9px;margin:8px 0}.sunnet-ai-head p,.sunnet-ai-tool>p{opacity:.7;font-size:13px;margin:0}.sunnet-ai-pill{font-size:10px;letter-spacing:1.3px;border:1px solid rgba(83,214,194,.35);color:#53d6c2;padding:7px 10px;border-radius:30px}.sunnet-ai-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:20px 0 14px}.sunnet-ai-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:9px;border-radius:12px;border:1px solid var(--line,rgba(255,255,255,.12));background:transparent;color:inherit;font:inherit;font-size:12px}.sunnet-ai-tabs button.active{border-color:#53d6c2;background:rgba(83,214,194,.11);color:#53d6c2}.sunnet-ai-tool{padding:17px;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:16px;background:rgba(0,0,0,.08)}.sunnet-ai-tool h4{margin:0 0 5px}.sunnet-ai-tool form{display:grid;gap:9px;margin-top:17px}.sunnet-ai-tool label{font-size:12px;font-weight:600}.sunnet-ai-tool textarea{width:100%;min-height:112px;resize:vertical;border:1px solid var(--line,rgba(255,255,255,.15));border-radius:12px;padding:12px;background:rgba(0,0,0,.12);color:inherit;font:inherit;font-size:14px}.sunnet-ai-submit{display:flex;align-items:center;justify-content:space-between;gap:12px}.sunnet-ai-submit small,.sunnet-ai-disclaimer{font-size:11px;opacity:.62}.sunnet-ai-answer{margin-top:18px;padding:16px;border-radius:13px;border:1px solid rgba(83,214,194,.2);background:rgba(83,214,194,.055)}.sunnet-ai-answer-text{white-space:pre-wrap;line-height:1.65;font-size:14px;margin:10px 0 14px}.sunnet-ai-disclaimer{margin:12px 2px 0}.sunnet-ai-answer .button{margin-top:10px}
 @media(max-width:600px){.sunnet-ai-panel{padding:15px}.sunnet-ai-tabs{grid-template-columns:1fr}.sunnet-ai-tabs button{justify-content:flex-start}.sunnet-ai-submit{align-items:stretch;flex-direction:column}.sunnet-ai-submit .button{justify-content:center}}
+
+
+/* SUNNET branded loading screen + system-aware theme polish */
+.sunnet-splash{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:var(--bg);color:var(--ink);animation:splashFade .35s ease 0.72s both;pointer-events:none}
+.splash-brand{display:flex;align-items:center;gap:13px;font:700 clamp(25px,6vw,36px) "Space Grotesk";letter-spacing:.2em}
+.splash-brand .brand-mark{width:48px;height:48px;border-radius:15px}
+.splash-line{width:116px;height:3px;overflow:hidden;border-radius:9px;background:var(--line)}
+.splash-line i{display:block;width:42%;height:100%;border-radius:9px;background:var(--orange);animation:splashProgress .8s ease-in-out infinite}
+.sunnet-splash>p{margin:0;color:var(--muted);font:9px "JetBrains Mono";letter-spacing:.18em}
+@keyframes splashProgress{from{transform:translateX(-110%)}to{transform:translateX(260%)}}
+@keyframes splashFade{to{opacity:0;visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.sunnet-splash{animation:none}.splash-line i{animation:none;width:100%}}
+[data-theme="light"] .float-card{background:color-mix(in srgb,var(--card) 92%,transparent);border-color:var(--line);box-shadow:0 15px 45px #14213b18}
+[data-theme="light"] .float-card small{color:var(--muted)}
+[data-theme="light"] .visual-core{background:radial-gradient(circle at 35% 25%,#ffffff,#e8edf2 58%,#dce5ec);border-color:#168f9144;box-shadow:0 0 70px #168f9118,inset 0 0 40px #168f9110}
+[data-theme="light"] .orbit{border-color:#168f9128}
+[data-theme="light"] .product-condition{background:#08121edb}
