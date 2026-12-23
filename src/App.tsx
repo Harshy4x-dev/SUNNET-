@@ -38,7 +38,7 @@ function App() {
   const [dark, setDark] = useState(() => { const saved = localStorage.getItem("sunnet-theme"); return saved ? saved !== "light" : !window.matchMedia("(prefers-color-scheme: light)").matches; });
   const [showSplash, setShowSplash] = useState(true);
   const [countryCode, setCountryCode] = useState(() => localStorage.getItem("sunnet-country") || "NG");
-  const [countryPickerOpen, setCountryPickerOpen] = useState(() => !localStorage.getItem("sunnet-country"));
+  const [, setCountryPickerOpen] = useState(() => !localStorage.getItem("sunnet-country"));
   const [countryDraft, setCountryDraft] = useState(() => localStorage.getItem("sunnet-country") || "NG");
   const [countrySearch, setCountrySearch] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
