@@ -496,7 +496,21 @@ function App() {
 
       {page === "account" && <section className="account-section standalone-page" id="account">
         <div className="account-intro"><button className="text-link" onClick={() => openPage("home")}>← Back to marketplace</button><div className="eyebrow">{user ? "ACCOUNT SESSION" : "YOUR NEXT MOVE"}</div><h2>{user ? "Welcome back." : "Ready to make"}<br/><em>{user ? "You're signed in." : "something happen?"}</em></h2><p>{user ? user.email : "Create your SUNNET account to get ready for marketplace access."}</p></div>
-        {user ? (
+        {user && !user.emailVerified ? (
+        <div className="auth-card sunnet-otp-card">
+          <div className="otp-emblem"><ShieldCheck size={26}/></div>
+          <div className="eyebrow">SECURE EMAIL CHECK</div>
+          <h3>Verify your email</h3>
+          <p>We sent a six-digit code to <b>{user.email}</b>. Enter it below to activate your SUNNET account.</p>
+          {otpMessage && <div className="auth-message">{otpMessage}</div>}
+          {authError && <div className="auth-error" role="alert">{authError}</div>}
+          <label className="otp-code-label" htmlFor="sunnet-otp-code">YOUR 6-DIGIT CODE</label>
+          <input id="sunnet-otp-code" className="otp-code-input" type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={otpCode} onChange={event=>setOtpCode(event.target.value.replace(/[^0-9]/g,"").slice(0,6))} placeholder="• • • • • •"/>
+          <button className="button auth-submit" type="button" disabled={otpBusy||otpCode.length!==6} onClick={verifyOtp}>{otpBusy?"Verifying…":"Verify email"} <ArrowRight size={16}/></button>
+          <div className="otp-resend-row"><span>{otpCooldown>0?"Resend code in "+otpCooldown+"s":"No code yet?"}</span><button type="button" disabled={otpCooldown>0||otpResendBusy} onClick={resendOtp}>{otpResendBusy?"Sending…":"Resend code"}</button></div>
+          <button type="button" className="forgot-password" onClick={async()=>{if(auth)await signOut(auth);setOtpCode("");setOtpCooldown(0);setAuthError("");setAuthMode("login");}}>Use another account</button>
+        </div>
+        ) : user ? (
         <div className="auth-card auth-success"><ShieldCheck size={30}/>
           {isSunnetAdmin && <section className="admin-moderation" hidden={accountTab!=="overview"}>
             <div className="admin-heading"><div><div className="eyebrow">CONTROL CENTRE</div><h3>Moderation queue</h3><p>Review seller applications and products before they go live.</p></div><button className="button button-small" onClick={() => loadAdminQueue(user)}>Refresh queue</button></div>
@@ -525,7 +539,7 @@ function App() {
           {!firebaseConfigured && <div className="setup-note"><b>Foundation mode</b><span>Firebase config is not set. Connect the project's web app credentials to enable account actions.</span></div>}
           {authMessage && <div className="auth-message">{authMessage}</div>}
           {authError && <div className="auth-error" role="alert">{authError}</div>}
-          {authError.startsWith("Please verify your email first") && <button type="button" className="forgot-password" onClick={resendVerification} disabled={resendVerificationBusy}>{resendVerificationBusy ? "Sending verification link…" : "Resend verification email"}</button>}
+          
           <form onSubmit={submitAuth} className="auth-form">
             {authMode==="register" && <label>Full name<input type="text" required minLength={2} autoComplete="name" value={displayName} onChange={e=>setDisplayName(e.target.value)} placeholder="Your full name"/></label>}
             
@@ -534,7 +548,7 @@ function App() {
             {authMode==="register" && <label>Confirm password<input type="password" required minLength={6} autoComplete="new-password" value={passwordConfirm} onChange={e=>setPasswordConfirm(e.target.value)} placeholder="Re-enter your password"/></label>}
             <button className="button auth-submit" type="submit" disabled={authBusy || !firebaseConfigured}>{authBusy ? "Please wait…" : authMode==="register" ? "Create account" : "Log in"} <ArrowRight size={16}/></button>
             {authMode==="login" && <button type="button" className="forgot-password" onClick={resetPassword} disabled={resetBusy}>{resetBusy?"Sending reset link…":"Forgot password?"}</button>}
-            <small className="auth-footnote">Email verification is required. Your account actions will be handled securely through Firebase Authentication.</small>
+            <small className="auth-footnote">Email verification is required. We send a one-time code to your inbox.</small>
           </form>
         </div>
         )}
