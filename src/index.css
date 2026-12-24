@@ -773,3 +773,61 @@ main[data-page="account"] .account-profile-mode .account-tab-content{
   main[data-page="account"] .account-profile-mode .account-dashboard-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   main[data-page="account"] .account-profile-mode .account-tab-content{padding:18px 13px}
 }
+
+
+/* Full-width account gateway: keep sign-in centered and use the available page width. */
+main[data-page="account"] .account-section.standalone-page:not(.account-profile-mode){
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  justify-items:stretch!important;
+  align-items:start!important;
+  gap:28px!important;
+  width:100%!important;
+  max-width:none!important;
+  padding:clamp(28px,5vw,64px) clamp(16px,5vw,88px) 76px!important;
+}
+main[data-page="account"] .account-section:not(.account-profile-mode) .account-intro{
+  width:100%!important;
+  max-width:1100px!important;
+  margin:0 auto!important;
+}
+main[data-page="account"] .account-section:not(.account-profile-mode) .auth-card{
+  width:100%!important;
+  max-width:1100px!important;
+  margin:0 auto!important;
+  padding:0 clamp(20px,4vw,44px) clamp(24px,4vw,44px)!important;
+}
+main[data-page="account"] .account-section:not(.account-profile-mode) .auth-form{
+  display:grid!important;
+  grid-template-columns:repeat(2,minmax(0,1fr))!important;
+  gap:20px 24px!important;
+  align-items:end;
+}
+main[data-page="account"] .account-section:not(.account-profile-mode) .auth-form>label,
+main[data-page="account"] .account-section:not(.account-profile-mode) .auth-form>.auth-submit,
+main[data-page="account"] .account-section:not(.account-profile-mode) .auth-form>.forgot-password,
+main[data-page="account"] .account-section:not(.account-profile-mode) .auth-form>.auth-footnote{
+  min-width:0;
+}
+main[data-page="account"] .account-section:not(.account-profile-mode) .auth-form>.auth-submit,
+main[data-page="account"] .account-section:not(.account-profile-mode) .auth-form>.forgot-password,
+main[data-page="account"] .account-section:not(.account-profile-mode) .auth-form>.auth-footnote{
+  grid-column:1/-1;
+}
+main[data-page="account"] .account-section:not(.account-profile-mode) .gateway-heading h3{
+  font-size:clamp(30px,4vw,46px);
+}
+@media(max-width:680px){
+  main[data-page="account"] .account-section.standalone-page:not(.account-profile-mode){
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:22px!important;
+    padding:24px 14px 44px!important;
+  }
+  main[data-page="account"] .account-section:not(.account-profile-mode) .auth-form{
+    grid-template-columns:minmax(0,1fr)!important;
+    gap:15px!important;
+  }
+  main[data-page="account"] .account-section:not(.account-profile-mode) .auth-form>*{
+    grid-column:1!important;
+  }
+}
