@@ -1,19 +1,33 @@
 import {
+  addDoc,
   collection,
+  doc,
+  getDoc,
   getDocs,
   limit,
   orderBy,
   query,
+  serverTimestamp,
   where,
   type QueryDocumentSnapshot,
   type DocumentData
 } from "firebase/firestore";
-import { db } from "./firebase";
+import { auth, db } from "./firebase";
 import { collections } from "./collections";
 import type { ProductListing } from "../types/marketplace";
+import { marketplaceCategories } from "../data/categories";
 
 const PAGE_SIZE = 24;
 const CACHE_TTL = 5 * 60 * 1000;
+
+type CloudinarySignature = {
+  cloudName: string;
+  apiKey: string;
+  timestamp: number;
+  folder: string;
+  publicId: string;
+  signature: string;
+};
 
 export function getCachedActiveListings(countryCode = "NG"): ProductListing[] | null {
   try {
@@ -82,18 +96,45 @@ export async function getActiveListings(options: {
   return items;
 }
 
-import { addDoc, doc, getDoc, serverTimestamp } from "firebase/firestore";
-import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
-import { storage } from "./firebase";
-import { marketplaceCategories } from "../data/categories";
-
 export interface CreateListingInput {
   title: string; description: string; categoryId: string; priceAmountMinor: number;
   inventoryCount: number; condition: "new" | "used" | "refurbished"; city: string; images: File[]; countryCode: string; currency: string;
 }
 
+async function uploadListingImage(uid: string, file: File): Promise<string> {
+  if (!auth?.currentUser || auth.currentUser.uid !== uid) {
+    throw new Error("Your seller session has expired. Sign in again.");
+  }
+
+  const token = await auth.currentUser.getIdToken();
+  const signatureResponse = await fetch("/api/listing-image-signature", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  const signatureData = await signatureResponse.json().catch(() => ({}));
+  if (!signatureResponse.ok) throw new Error(signatureData.error || "Could not prepare your listing image upload.");
+  const signed = signatureData as CloudinarySignature;
+
+  const form = new FormData();
+  form.append("file", file);
+  form.append("api_key", signed.apiKey);
+  form.append("timestamp", String(signed.timestamp));
+  form.append("folder", signed.folder);
+  form.append("public_id", signed.publicId);
+  form.append("signature", signed.signature);
+
+  const uploadResponse = await fetch(
+    `https://api.cloudinary.com/v1_1/${signed.cloudName}/image/upload`,
+    { method: "POST", body: form }
+  );
+  const uploadData = await uploadResponse.json().catch(() => ({}));
+  if (!uploadResponse.ok) throw new Error(uploadData.error?.message || "A listing image could not be uploaded.");
+  if (typeof uploadData.secure_url !== "string") throw new Error("The image service did not return a secure image URL.");
+  return uploadData.secure_url as string;
+}
+
 export async function createProductListing(uid: string, input: CreateListingInput): Promise<string> {
-  if (!db || !storage) throw new Error("SUNNET database and storage are not connected.");
+  if (!db) throw new Error("SUNNET database is not connected.");
   const seller = await getDoc(doc(db, "users", uid));
   if (!seller.exists() || seller.data().sellerVerification !== "verified" || seller.data().status !== "active") {
     throw new Error("Seller verification is required before submitting product listings.");
@@ -109,11 +150,9 @@ export async function createProductListing(uid: string, input: CreateListingInpu
   for (const file of input.images) {
     if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) throw new Error("Only JPEG, PNG and WebP images are allowed.");
     if (file.size > 5 * 1024 * 1024) throw new Error("Each image must be 5 MB or smaller.");
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const imageRef = ref(storage, `listing-images/${uid}/${crypto.randomUUID()}-${safeName}`);
-    await uploadBytes(imageRef, file, { contentType: file.type });
-    imageUrls.push(await getDownloadURL(imageRef));
+    imageUrls.push(await uploadListingImage(uid, file));
   }
+
   const created = await addDoc(collection(db, collections.listings), {
     sellerUid: uid, title: input.title.trim(), description: input.description.trim(), categoryId: input.categoryId,
     price: { amountMinor: input.priceAmountMinor, currency: input.currency }, inventoryCount: input.inventoryCount,
