@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { FieldValue } from "firebase-admin/firestore";
-import { adminServices, methodNotAllowed } from "../../server/admin";
+import { adminServices, methodNotAllowed } from "../../server/admin.js";
 
 type PaymentMethod = "wallet" | "cash_on_delivery" | "bank_transfer";
 const parseBody = (value:unknown):Record<string,unknown>|null => {
