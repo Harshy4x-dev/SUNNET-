@@ -5,6 +5,7 @@ import { updateProfile } from "firebase/auth";
 import { doc, getDoc, serverTimestamp, updateDoc } from "firebase/firestore";
 import { Camera, Save, UserRound } from "lucide-react";
 import { db } from "../lib/firebase";
+import { ensureUserProfile } from "../lib/profiles";
 
 type CloudinarySignature = {
   cloudName: string;
@@ -26,7 +27,8 @@ export default function ProfilePanel({ user }: { user: User }) {
   useEffect(()=>{
     let active=true;
     if(!db)return;
-    getDoc(doc(db,"users",user.uid)).then(snapshot=>{
+    if(!user.emailVerified){setError("Verify your email before opening your SUNNET profile.");return;}
+    ensureUserProfile(user).then(()=>getDoc(doc(db,"users",user.uid))).then(snapshot=>{
       if(!active||!snapshot.exists())return;
       const data=snapshot.data();
       setName(String(data.displayName ?? user.displayName ?? ""));
@@ -70,6 +72,8 @@ export default function ProfilePanel({ user }: { user: User }) {
     event.preventDefault();setBusy(true);setError("");setMessage("");
     try{
       if(!db)throw new Error("SUNNET profile database is not configured.");
+      if(!user.emailVerified)throw new Error("Verify your email before saving your profile.");
+      await ensureUserProfile(user);
       const cleanName=name.trim();
       if(cleanName.length<2)throw new Error("Enter your full name.");
       let nextPhoto=photo;
@@ -80,6 +84,7 @@ export default function ProfilePanel({ user }: { user: User }) {
     }catch(e){setError(e instanceof Error?e.message:"Could not save your profile.");}
     finally{setBusy(false);}
   };
+  if(!user.emailVerified)return <section className="sunnet-profile"><div className="auth-message">Verify your email address before accessing profile settings. Sign in again after verification to continue.</div></section>;
   return <section className="sunnet-profile">
     <div className="sunnet-profile-heading"><div><div className="eyebrow">YOUR DETAILS</div><h3>My profile</h3><p>Keep your account information up to date.</p></div><div className="profile-avatar">{photo?<img src={photo} alt="Your profile"/>:<UserRound size={30}/>}</div></div>
     {message&&<div className="auth-message">{message}</div>}{error&&<div className="auth-error" role="alert">{error}</div>}
