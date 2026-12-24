@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { methodNotAllowed } from "../../server/admin";
-import { sendSunnetOtp } from "../../server/emailOtp";
+import { methodNotAllowed } from "../../server/admin.js";
+import { sendSunnetOtp } from "../../server/emailOtp.js";
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") return methodNotAllowed(res, "POST");
   try { return await sendSunnetOtp(req, res); }
