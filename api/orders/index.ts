@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { FieldValue } from "firebase-admin/firestore";
-import { adminServices, methodNotAllowed } from "../../server/admin";
+import { adminServices, methodNotAllowed } from "../../server/admin.js";
 
 const readBody = (value: unknown): Record<string, unknown> | null => {
   try { return (typeof value === "string" ? JSON.parse(value) : value) as Record<string, unknown>; }
