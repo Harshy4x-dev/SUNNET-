@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
-import { adminServices, methodNotAllowed } from "../../server/admin";
-import { bearerToken, otpHash, parseOtpBody, safeHashEqual } from "../../server/emailOtp";
+import { adminServices, methodNotAllowed } from "../../server/admin.js";
+import { bearerToken, otpHash, parseOtpBody, safeHashEqual } from "../../server/emailOtp.js";
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== "POST") return methodNotAllowed(res, "POST");
   const token = bearerToken(req);
