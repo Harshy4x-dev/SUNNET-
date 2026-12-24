@@ -1,6 +1,6 @@
 import type { VercelRequest,VercelResponse } from "@vercel/node";
 import { FieldValue } from "firebase-admin/firestore";
-import { adminServices,methodNotAllowed } from "../../server/admin";
+import { adminServices,methodNotAllowed } from "../../server/admin.js";
 const packages:Record<number,number>={1:500,3:1200,7:2500,14:4000,30:6500};
 export default async function handler(req:VercelRequest,res:VercelResponse){
  const h=req.headers.authorization||"",token=typeof h==="string"&&h.startsWith("Bearer ")?h.slice(7):"";
