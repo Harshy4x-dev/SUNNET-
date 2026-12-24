@@ -1,6 +1,8 @@
 {
   "rewrites": [
     { "source": "/api/admin/:path*", "destination": "/api/admin?route=:path*" },
+    { "source": "/api/wallet/:path*", "destination": "/api/wallet?route=:path*" },
+    { "source": "/api/auth/:path*", "destination": "/api/auth?route=:path*" },
     { "source": "/(.*)", "destination": "/" }
   ]
 }
