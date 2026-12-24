@@ -63,7 +63,7 @@ function App() {
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<"wallet" | "cash_on_delivery" | "bank_transfer">("wallet");
   const [transferDetails, setTransferDetails] = useState<{bankName:string;accountName:string;accountNumber:string;instructions:string;reference:string;amountMinor:number}|null>(null);
-  const [authMode, setAuthMode] = useState<"login" | "register">("register");
+  const [authMode, setAuthMode] = useState<"login" | "register">("login");
   const [email, setEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
     const [password, setPassword] = useState("");
