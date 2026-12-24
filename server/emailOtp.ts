@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
-import { adminServices } from "./admin";
+import { adminServices } from "./admin.js";
 export function parseOtpBody(value: unknown): Record<string, unknown> {
   if (typeof value === "string") { try { return JSON.parse(value) as Record<string, unknown>; } catch { return {}; } }
   return value && typeof value === "object" ? value as Record<string, unknown> : {};
