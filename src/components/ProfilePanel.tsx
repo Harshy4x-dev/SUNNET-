@@ -34,7 +34,7 @@ export default function ProfilePanel({ user }: { user: User }) {
       setName(String(data.displayName ?? user.displayName ?? ""));
       setPhone(String(data.phoneNumber ?? ""));
       setPhoto(String(data.photoURL ?? user.photoURL ?? ""));
-    }).catch(()=>{if(active)setError("Your profile details could not be loaded.");});
+    }).catch((cause:unknown)=>{if(active)setError(cause instanceof Error?`Profile could not load: ${cause.message}`:"Your profile details could not be loaded. Please try again.");});
     return ()=>{active=false;};
   },[user]);
   const choosePhoto=(event:ChangeEvent<HTMLInputElement>)=>{
