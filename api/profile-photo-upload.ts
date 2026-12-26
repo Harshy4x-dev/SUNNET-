@@ -74,7 +74,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const secureUrl = typeof result.secure_url === "string" ? new URL(result.secure_url) : null;
     if (!secureUrl || secureUrl.protocol !== "https:" || secureUrl.hostname !== "res.cloudinary.com" ||
-        result.public_id !== `${folder}/${publicId}` || result.format !== MIME_TO_FORMAT[image.mime] ||
+        !(result.public_id === publicId || result.public_id === `${folder}/${publicId}`) || result.format !== MIME_TO_FORMAT[image.mime] ||
         typeof result.bytes !== "number" || result.bytes > MAX_PHOTO_BYTES) {
       console.error("SUNNET Cloudinary returned unexpected upload metadata");
       return res.status(502).json({ error: "The photo service returned an unexpected result. Please try again." });
