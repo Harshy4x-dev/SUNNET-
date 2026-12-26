@@ -22,64 +22,7 @@ service cloud.firestore {
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['phoneNumber']) || (request.resource.data.phoneNumber is string && request.resource.data.phoneNumber.size() <= 24))
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['countryCode']) || request.resource.data.countryCode.matches('^[A-Z]{2}$'))
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['countryName']) || request.resource.data.countryName is string)
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['photoURL']) || (request.resource.data.photoURL is string && (request.resource.data.photoURL == '' || request.resource.data.photoURL.matches('^https://res[.]cloudinary[.]com/[^ ]+
-      allow delete: if false;
-    }
-    match /sellerVerificationRequests/{uid} {
-      allow read: if signedIn() && request.auth.uid == uid;
-      allow create: if verifiedUser() && request.auth.uid == uid
-        && get(/databases/$(database)/documents/users/$(uid)).data.status == 'active'
-        && request.resource.data.uid == uid && request.resource.data.status == 'pending'
-        && request.resource.data.keys().hasOnly(['uid', 'businessName', 'phone', 'businessType', 'status', 'createdAt', 'updatedAt']);
-      allow update: if verifiedUser() && request.auth.uid == uid
-        && resource.data.uid == uid && resource.data.status == 'rejected'
-        && request.resource.data.uid == uid && request.resource.data.status == 'pending'
-        && request.resource.data.businessName is string && request.resource.data.businessName.size() >= 2
-        && request.resource.data.phone is string && request.resource.data.phone.size() >= 7
-        && request.resource.data.businessType is string && request.resource.data.businessType.size() >= 2
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['businessName', 'phone', 'businessType', 'status', 'updatedAt']);
-      allow delete: if false;
-    }
-    match /listings/{listingId} {
-      allow read: if resource.data.status == 'active' || (signedIn() && resource.data.sellerUid == request.auth.uid);
-      allow create: if verifiedSeller(request.auth.uid) && request.resource.data.sellerUid == request.auth.uid
-        && request.resource.data.status == 'pending_review' && request.resource.data.countryCode == 'NG'
-        && request.resource.data.price.currency == 'NGN' && request.resource.data.price.amountMinor is int
-        && request.resource.data.price.amountMinor > 0 && request.resource.data.inventoryCount is int
-        && request.resource.data.inventoryCount > 0 && request.resource.data.imageUrls is list
-        && request.resource.data.imageUrls.size() >= 1 && request.resource.data.imageUrls.size() <= 5
-        && request.resource.data.keys().hasOnly(['sellerUid', 'title', 'description', 'categoryId', 'price', 'inventoryCount', 'condition', 'imageUrls', 'status', 'countryCode', 'city', 'createdAt', 'updatedAt']);
-      allow update, delete: if false;
-    }
-    match /carts/{uid}/items/{listingId} {
-      allow read, delete: if signedIn() && request.auth.uid == uid;
-      allow create, update: if verifiedUser() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['listingId', 'quantity', 'updatedAt'])
-        && request.resource.data.listingId == listingId
-        && request.resource.data.quantity is int && request.resource.data.quantity >= 1 && request.resource.data.quantity <= 99
-        && exists(/databases/$(database)/documents/listings/$(listingId))
-        && get(/databases/$(database)/documents/listings/$(listingId)).data.status == 'active';
-    }
-    match /wishlists/{uid}/items/{listingId} {
-      allow read, delete: if signedIn() && request.auth.uid == uid;
-      allow create, update: if verifiedUser() && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['listingId', 'createdAt'])
-        && request.resource.data.listingId == listingId
-        && exists(/databases/$(database)/documents/listings/$(listingId))
-        && get(/databases/$(database)/documents/listings/$(listingId)).data.status == 'active';
-    }
-    match /checkoutSessions/{sessionId} {
-      allow read: if signedIn() && resource.data.buyerUid == request.auth.uid;
-      allow write: if false;
-    }
-    match /orders/{orderId} {
-      allow read: if signedIn() && (resource.data.buyerUid == request.auth.uid || resource.data.sellerUid == request.auth.uid);
-      allow write: if false;
-    }
-    match /{document=**} { allow read, write: if false; }
-  }
-}
-))));
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['photoURL']) || (request.resource.data.photoURL is string && (request.resource.data.photoURL == '' || request.resource.data.photoURL.matches('^https://res[.]cloudinary[.]com/[^ ]+$'))));
       allow delete: if false;
     }
     match /sellerVerificationRequests/{uid} {
