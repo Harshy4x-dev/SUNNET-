@@ -26,9 +26,10 @@ export default function ProfilePanel({ user }: { user: User }) {
   const [error,setError]=useState("");
   useEffect(()=>{
     let active=true;
-    if(!db)return;
+    const firestore = db;
+    if(!firestore)return;
     if(!user.emailVerified){setError("Verify your email before opening your SUNNET profile.");return;}
-    ensureUserProfile(user).then(()=>getDoc(doc(db,"users",user.uid))).then(snapshot=>{
+    ensureUserProfile(user).then(()=>getDoc(doc(firestore,"users",user.uid))).then(snapshot=>{
       if(!active||!snapshot.exists())return;
       const data=snapshot.data();
       setName(String(data.displayName ?? user.displayName ?? ""));
