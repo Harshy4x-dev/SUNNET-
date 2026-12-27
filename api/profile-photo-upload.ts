@@ -2,6 +2,8 @@ import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createHash } from "node:crypto";
 import { adminServices, methodNotAllowed } from "../server/admin.js";
 
+export const config = { api: { bodyParser: { sizeLimit: "4.5mb" } } };
+
 const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
 const MIME_TO_FORMAT: Record<string, string> = {
   "image/jpeg": "jpg",
