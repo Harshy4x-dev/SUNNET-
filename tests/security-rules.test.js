@@ -240,3 +240,21 @@ test("listing image upload rejects files at or above 5 MB and unsupported MIME t
     { contentType: "image/svg+xml" },
   ));
 });
+
+test("profile photo URLs must use the trusted HTTPS Cloudinary host", async () => {
+  const uid = "photo-url-user";
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "users", uid), profile(uid, uid + "@example.com"));
+  });
+  const db = env.authenticatedContext(uid, {
+    email: uid + "@example.com",
+    email_verified: true,
+  }).firestore();
+
+  await assertFails(updateDoc(doc(db, "users", uid), {
+    photoURL: "https://untrusted.example/avatar.png",
+  }));
+  await assertSucceeds(updateDoc(doc(db, "users", uid), {
+    photoURL: "https://res.cloudinary.com/sunnet/image/upload/v1/avatar.png",
+  }));
+});
