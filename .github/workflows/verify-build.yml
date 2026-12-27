@@ -29,7 +29,7 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: 25
       - name: Run Firebase security rules emulator tests
         run: npm run test:rules
       - name: Type-check and build
