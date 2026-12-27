@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "../server/vercel-types.js";
 import { createHash } from "node:crypto";
-import { decodeProfilePhotoDataUrl, PROFILE_PHOTO_MIME_TO_FORMAT } from "../server/profilePhotoValidation.js";
+import { decodeProfilePhotoDataUrl, MAX_PROFILE_PHOTO_BYTES, PROFILE_PHOTO_MIME_TO_FORMAT } from "../server/profilePhotoValidation.js";
 import { adminServices, methodNotAllowed } from "../server/admin.js";
 
 export const config = { api: { bodyParser: { sizeLimit: "4.5mb" } } };
@@ -67,7 +67,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const signature = createHash("sha1").update(toSign + apiSecret).digest("hex");
 
     const form = new FormData();
-    form.append("file", new Blob([image.bytes], { type: image.mime }), `avatar.${PROFILE_PHOTO_MIME_TO_FORMAT[image.mime]}`);
+    form.append("file", new Blob([image.bytes], { type: image.mime }), `avatar.${PROFILE_PHOTO_PROFILE_PHOTO_MIME_TO_FORMAT[image.mime]}`);
     form.append("api_key", apiKey);
     form.append("timestamp", String(timestamp));
     form.append("folder", folder);
@@ -92,7 +92,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!secureUrl || secureUrl.protocol !== "https:" || secureUrl.hostname !== "res.cloudinary.com" ||
         !secureUrl.pathname.startsWith(expectedCloudinaryPath) ||
         !(result.public_id === publicId || result.public_id === `${folder}/${publicId}`) || result.format !== MIME_TO_FORMAT[image.mime] ||
-        typeof result.bytes !== "number" || result.bytes !== image.bytes.length || result.bytes > MAX_PHOTO_BYTES) {
+        typeof result.bytes !== "number" || result.bytes !== image.bytes.length || result.bytes > MAX_PROFILE_PHOTO_BYTES) {
       console.error("SUNNET Cloudinary returned unexpected upload metadata");
       return res.status(502).json({ error: "The photo service returned an unexpected result. Please try again." });
     }
