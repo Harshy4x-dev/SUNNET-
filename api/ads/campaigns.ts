@@ -1,4 +1,4 @@
-import type { VercelRequest,VercelResponse } from "@vercel/node";
+import type { VercelRequest, VercelResponse } from "../../server/vercel-types.js";
 import { FieldValue } from "firebase-admin/firestore";
 import { adminServices,methodNotAllowed } from "../../server/admin.js";
 const packages:Record<number,number>={1:500,3:1200,7:2500,14:4000,30:6500};
