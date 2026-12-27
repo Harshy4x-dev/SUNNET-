@@ -1,0 +1,56 @@
+name: Generate SUNNET dependency lockfile and audit
+
+on:
+  push:
+    branches:
+      - security/profile-upload-hardening
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  lockfile-and-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out security branch
+        uses: actions/checkout@v4
+        with:
+          ref: security/profile-upload-hardening
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Generate reproducible npm lockfile
+        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+      - name: Install exactly from generated lockfile
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Commit lockfile to security branch
+        run: |
+          if [ -f package-lock.json ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            if ! git diff --cached --quiet; then
+              git commit -m "chore(security): add reproducible npm lockfile"
+              git push origin HEAD:security/profile-upload-hardening
+            fi
+          else
+            echo "package-lock.json was not generated"
+            exit 1
+          fi
+      - name: Audit dependency tree
+        id: audit
+        continue-on-error: true
+        run: npm audit --audit-level=high
+      - name: Upload npm audit report
+        if: always()
+        run: npm audit --json > npm-audit-report.json || true
+      - name: Preserve audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sunnet-npm-audit-report
+          path: npm-audit-report.json
+          retention-days: 7
