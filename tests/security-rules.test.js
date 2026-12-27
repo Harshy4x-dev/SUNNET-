@@ -73,6 +73,22 @@ test("verified user can create only their own buyer profile", async () => {
   await assertFails(setDoc(doc(db, "users", "another-user"), profile("another-user", "other@example.com")));
 });
 
+test("profile creation rejects invalid or oversized country names", async () => {
+  for (const [uid, countryName] of [
+    ["country-name-long", "N".repeat(81)],
+    ["country-name-number", 123],
+  ]) {
+    const db = env.authenticatedContext(uid, {
+      email: uid + "@example.com",
+      email_verified: true,
+    }).firestore();
+    await assertFails(setDoc(doc(db, "users", uid), {
+      ...profile(uid, uid + "@example.com"),
+      countryName,
+    }));
+  }
+});
+
 test("unverified user cannot create a profile", async () => {
   const uid = "unverified-buyer";
   const db = env.authenticatedContext(uid, {
