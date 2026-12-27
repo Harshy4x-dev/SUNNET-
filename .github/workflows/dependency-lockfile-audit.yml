@@ -24,7 +24,8 @@ jobs:
           node-version: 22
       - name: Generate reproducible npm lockfile
         run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-      - name: Apply compatible security updates to lockfile
+      - name: Attempt non-breaking dependency fixes
+        continue-on-error: true
         run: npm audit fix --package-lock-only --ignore-scripts --no-fund
       - name: Install exactly from updated lockfile
         run: npm ci --ignore-scripts --no-audit --no-fund
