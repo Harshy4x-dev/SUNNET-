@@ -313,3 +313,18 @@ test("profile photo URLs must use the trusted HTTPS Cloudinary host", async () =
     photoURL: "https://res.cloudinary.com/sunnet/image/upload/v1/avatar.png",
   }));
 });
+
+test("profile updates reject unvalidated default address data until an address schema is implemented", async () => {
+  const uid = "default-address-user";
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "users", uid), profile(uid, uid + "@example.com"));
+  });
+  const db = env.authenticatedContext(uid, {
+    email: uid + "@example.com",
+    email_verified: true,
+  }).firestore();
+
+  await assertFails(updateDoc(doc(db, "users", uid), {
+    defaultAddress: { arbitrary: "unvalidated user-controlled data" },
+  }));
+});
