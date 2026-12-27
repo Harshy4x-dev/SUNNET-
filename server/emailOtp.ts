@@ -1,4 +1,4 @@
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+import type { VercelRequest, VercelResponse } from "./vercel-types.js";
 import { createHash, randomInt, timingSafeEqual } from "node:crypto";
 import { adminServices } from "./admin.js";
 export function parseOtpBody(value: unknown): Record<string, unknown> {
