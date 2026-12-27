@@ -5,7 +5,6 @@ import { adminServices, methodNotAllowed } from "../server/admin.js";
 
 export const config = { api: { bodyParser: { sizeLimit: "4.5mb" } } };
 
-const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
 const UPLOAD_WINDOW_MS = 15 * 60 * 1000;
 const MAX_UPLOADS_PER_WINDOW = 5;
 /** Durable per-user upload throttling; transactionally safe across serverless instances. */
