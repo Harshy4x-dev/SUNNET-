@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "test:rules": "npx --yes firebase-tools@16.0.1 emulators:exec --only firestore,storage --project demo-sunnet-security \"node --test tests/security-rules.test.js\""
+    "test:rules": "npx --yes firebase-tools@16.0.1 emulators:exec --only firestore,storage --project demo-sunnet-security \"node --test tests/*.test.js\""
   },
   "dependencies": {
     "@vitejs/plugin-react": "^4.3.4",
