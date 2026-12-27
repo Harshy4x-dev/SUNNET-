@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from "../server/vercel-types.js";
 import { createHash } from "node:crypto";
+import { decodeProfilePhotoDataUrl, PROFILE_PHOTO_MIME_TO_FORMAT } from "../server/profilePhotoValidation.js";
 import { adminServices, methodNotAllowed } from "../server/admin.js";
 
 export const config = { api: { bodyParser: { sizeLimit: "4.5mb" } } };
@@ -7,28 +8,6 @@ export const config = { api: { bodyParser: { sizeLimit: "4.5mb" } } };
 const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
 const UPLOAD_WINDOW_MS = 15 * 60 * 1000;
 const MAX_UPLOADS_PER_WINDOW = 5;
-const MIME_TO_FORMAT: Record<string, string> = {
-  "image/jpeg": "jpg",
-  "image/png": "png",
-  "image/webp": "webp",
-};
-
-function decodeImageDataUrl(value: unknown): { bytes: Buffer; mime: string } | null {
-  if (typeof value !== "string") return null;
-  const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
-  if (!match) return null;
-  const mime = match[1];
-  const encoded = match[2];
-  const bytes = Buffer.from(encoded, "base64");
-  if (!bytes.length || bytes.length > MAX_PHOTO_BYTES || bytes.toString("base64") !== encoded) return null;
-
-  const isJpeg = mime === "image/jpeg" && bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
-  const isPng = mime === "image/png" && bytes.length >= 8 && bytes.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]));
-  const isWebp = mime === "image/webp" && bytes.length >= 12 && bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
-  if (!isJpeg && !isPng && !isWebp) return null;
-  return { bytes, mime };
-}
-
 /** Durable per-user upload throttling; transactionally safe across serverless instances. */
 async function reserveUploadSlot(db: ReturnType<typeof adminServices>["db"], uid: string): Promise<{ allowed: boolean; retryAfterSeconds: number }> {
   const ref = db.collection("profilePhotoUploadLimits").doc(uid);
@@ -72,7 +51,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const account = await auth.getUser(decoded.uid);
     if (!account.emailVerified) return res.status(403).json({ error: "Verify your email before uploading a profile photo." });
 
-    const image = decodeImageDataUrl((req.body as { dataUrl?: unknown } | undefined)?.dataUrl);
+    const image = decodeProfilePhotoDataUrl((req.body as { dataUrl?: unknown } | undefined)?.dataUrl);
     if (!image) return res.status(400).json({ error: "Choose a valid JPG, PNG or WebP image no larger than 3 MB." });
 
     const slot = await reserveUploadSlot(db, decoded.uid);
@@ -89,7 +68,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const signature = createHash("sha1").update(toSign + apiSecret).digest("hex");
 
     const form = new FormData();
-    form.append("file", new Blob([image.bytes], { type: image.mime }), `avatar.${MIME_TO_FORMAT[image.mime]}`);
+    form.append("file", new Blob([image.bytes], { type: image.mime }), `avatar.${PROFILE_PHOTO_MIME_TO_FORMAT[image.mime]}`);
     form.append("api_key", apiKey);
     form.append("timestamp", String(timestamp));
     form.append("folder", folder);
@@ -97,7 +76,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     form.append("overwrite", "true");
     form.append("signature", signature);
 
-    const upload = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`, { method: "POST", body: form });
+    const upload = await fetch(`https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/image/upload`, { method: "POST", body: form, signal: AbortSignal.timeout(20_000) });
     const result = await upload.json().catch(() => ({})) as { secure_url?: unknown; public_id?: unknown; format?: unknown; bytes?: unknown; error?: { message?: string } };
     if (!upload.ok) {
       console.error("SUNNET Cloudinary upload rejected", { status: upload.status, message: result.error?.message });
