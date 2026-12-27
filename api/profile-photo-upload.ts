@@ -77,7 +77,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const secureUrl = typeof result.secure_url === "string" ? new URL(result.secure_url) : null;
     const expectedCloudinaryPath = `/${cloudName}/image/upload/`;
     if (!secureUrl || secureUrl.protocol !== "https:" || secureUrl.hostname !== "res.cloudinary.com" ||
-        !secureUrl.pathname.includes(expectedCloudinaryPath) ||
+        !secureUrl.pathname.startsWith(expectedCloudinaryPath) ||
         !(result.public_id === publicId || result.public_id === `${folder}/${publicId}`) || result.format !== MIME_TO_FORMAT[image.mime] ||
         typeof result.bytes !== "number" || result.bytes !== image.bytes.length || result.bytes > MAX_PHOTO_BYTES) {
       console.error("SUNNET Cloudinary returned unexpected upload metadata");
