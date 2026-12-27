@@ -15,7 +15,7 @@
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "three": "^0.172.0",
-    "firebase-admin": "^13.0.2"
+    "firebase-admin": "^14.7.0"
   },
   "devDependencies": {
     "@types/react": "^18.3.18",
