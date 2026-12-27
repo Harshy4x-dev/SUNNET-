@@ -1,4 +1,4 @@
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+import type { VercelRequest, VercelResponse } from "../server/vercel-types.js";
 import { createHash } from "node:crypto";
 import { adminServices, methodNotAllowed } from "../server/admin.js";
 
