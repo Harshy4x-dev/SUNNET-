@@ -24,7 +24,7 @@ service cloud.firestore {
         && request.resource.data.emailVerified == true && request.resource.data.countryCode is string
         && request.resource.data.countryCode.matches('^[A-Z]{2}$') && request.resource.data.countryName is string && request.resource.data.countryName.size() <= 80 && request.resource.data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'status', 'emailVerified', 'countryCode', 'countryName', 'sellerVerification', 'photoURL', 'createdAt', 'updatedAt']);
       allow update: if verifiedUser() && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'phoneNumber', 'defaultAddress', 'countryCode', 'countryName', 'photoURL', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'phoneNumber', 'countryCode', 'countryName', 'photoURL', 'updatedAt'])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['displayName']) || (request.resource.data.displayName is string && request.resource.data.displayName.size() >= 2 && request.resource.data.displayName.size() <= 80))
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['phoneNumber']) || (request.resource.data.phoneNumber is string && request.resource.data.phoneNumber.size() <= 24))
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['countryCode']) || request.resource.data.countryCode.matches('^[A-Z]{2}$'))
