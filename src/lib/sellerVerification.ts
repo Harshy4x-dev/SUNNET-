@@ -22,11 +22,17 @@ export async function submitSellerVerification(uid: string, input: SellerVerific
   if (existing.exists() && existing.data().status === "pending") {
     throw new Error("Your seller verification request is already awaiting review.");
   }
+  const businessName = input.businessName.trim();
+  const phone = input.phone.trim();
+  const businessType = input.businessType.trim();
+  if (businessName.length < 2 || businessName.length > 120) throw new Error("Business name must be between 2 and 120 characters.");
+  if (phone.length < 7 || phone.length > 24) throw new Error("Contact phone must be between 7 and 24 characters.");
+  if (businessType.length < 2 || businessType.length > 80) throw new Error("Business type must be between 2 and 80 characters.");
   const payload = {
     uid,
-    businessName: input.businessName.trim(),
-    phone: input.phone.trim(),
-    businessType: input.businessType.trim(),
+    businessName,
+    phone,
+    businessType,
     status: "pending",
     updatedAt: serverTimestamp()
   };
