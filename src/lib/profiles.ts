@@ -4,6 +4,13 @@ import { db } from "./firebase";
 
 const pendingProfileKey = (uid: string) => `sunnet-pending-profile-${uid}`;
 
+function getPreferredCountry(): { countryCode: string; countryName: string } {
+  const storedCode = (localStorage.getItem("sunnet-country") || "NG").toUpperCase();
+  const countryCode = /^[A-Z]{2}$/.test(storedCode) ? storedCode : "NG";
+  const countryName = new Intl.DisplayNames(["en"], { type: "region" }).of(countryCode) || countryCode;
+  return { countryCode, countryName };
+}
+
 /** Creates the signed-in user's profile once their email is verified. */
 export async function ensureUserProfile(user: User): Promise<void> {
   if (!db) throw new Error("SUNNET database is not connected.");
@@ -12,9 +19,9 @@ export async function ensureUserProfile(user: User): Promise<void> {
   const profileRef = doc(db, "users", user.uid);
   const existing = await getDoc(profileRef);
   if (existing.exists()) {
-    const preferredCountry = localStorage.getItem("sunnet-country");
-    if (preferredCountry && /^[A-Z]{2}$/.test(preferredCountry) && existing.data().countryCode !== preferredCountry) {
-      await updateDoc(profileRef, { countryCode: preferredCountry, updatedAt: serverTimestamp() });
+    const preferredCountry = getPreferredCountry();
+    if (existing.data().countryCode !== preferredCountry.countryCode || existing.data().countryName !== preferredCountry.countryName) {
+      await updateDoc(profileRef, { ...preferredCountry, updatedAt: serverTimestamp() });
     }
     localStorage.removeItem(pendingProfileKey(user.uid));
     return;
@@ -36,7 +43,7 @@ export async function ensureUserProfile(user: User): Promise<void> {
     displayName,
     status: "active",
     emailVerified: true,
-    countryCode: localStorage.getItem("sunnet-country") || "NG",
+    ...getPreferredCountry(),
     sellerVerification: "unverified",
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp()

@@ -1,4 +1,4 @@
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+import type { VercelRequest, VercelResponse } from "./vercel-types.js";
 import { adminServices, methodNotAllowed } from "./admin.js";
 import { bearerToken, otpHash, parseOtpBody, safeHashEqual } from "./emailOtp.js";
 

@@ -1,4 +1,4 @@
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+import type { VercelRequest, VercelResponse } from "../../server/vercel-types.js";
 import { FieldValue } from "firebase-admin/firestore";
 import { methodNotAllowed, requireSunnetAdmin } from "../../server/admin.js";
 

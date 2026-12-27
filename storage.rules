@@ -12,8 +12,8 @@ service firebase.storage {
     }
     match /profile-photos/{uid}/{fileName} {
       allow read: if true;
-      allow write: if verifiedUser(uid) && request.resource.size < 3 * 1024 * 1024
-        && request.resource.contentType.matches('image/(jpeg|png|webp)');
+      // Profile photos are uploaded through the authenticated server endpoint.
+      allow write: if false;
     }
     match /listing-images/{uid}/{fileName} {
       allow read: if true;

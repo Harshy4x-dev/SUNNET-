@@ -8,21 +8,28 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(uid)).data.sellerVerification == 'verified'
         && get(/databases/$(database)/documents/users/$(uid)).data.status == 'active';
     }
+    function validSellerVerificationData() {
+      return request.resource.data.businessName is string
+        && request.resource.data.businessName.size() >= 2 && request.resource.data.businessName.size() <= 120
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() >= 7 && request.resource.data.phone.size() <= 24
+        && request.resource.data.businessType is string
+        && request.resource.data.businessType.size() >= 2 && request.resource.data.businessType.size() <= 80;
+    }
     match /users/{uid} {
       allow read: if signedIn() && request.auth.uid == uid;
       allow create: if verifiedUser() && request.auth.uid == uid && request.resource.data.uid == uid
         && request.resource.data.email == request.auth.token.email && request.resource.data.role == 'buyer'
         && request.resource.data.status == 'active' && request.resource.data.sellerVerification == 'unverified'
         && request.resource.data.emailVerified == true && request.resource.data.countryCode is string
-        && request.resource.data.countryCode.matches('^[A-Z]{2}$')
-        && request.resource.data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'status', 'emailVerified', 'countryCode', 'countryName', 'sellerVerification', 'photoURL', 'createdAt', 'updatedAt']);
+        && request.resource.data.countryCode.matches('^[A-Z]{2}$') && request.resource.data.countryName is string && request.resource.data.countryName.size() <= 80 && request.resource.data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'status', 'emailVerified', 'countryCode', 'countryName', 'sellerVerification', 'photoURL', 'createdAt', 'updatedAt']);
       allow update: if verifiedUser() && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'phoneNumber', 'defaultAddress', 'countryCode', 'countryName', 'photoURL', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'phoneNumber', 'countryCode', 'countryName', 'photoURL', 'updatedAt'])
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['displayName']) || (request.resource.data.displayName is string && request.resource.data.displayName.size() >= 2 && request.resource.data.displayName.size() <= 80))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['phoneNumber']) || request.resource.data.phoneNumber is string)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['phoneNumber']) || (request.resource.data.phoneNumber is string && request.resource.data.phoneNumber.size() <= 24))
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['countryCode']) || request.resource.data.countryCode.matches('^[A-Z]{2}$'))
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['countryName']) || request.resource.data.countryName is string)
-        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['photoURL']) || request.resource.data.photoURL is string);
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['countryName']) || (request.resource.data.countryName is string && request.resource.data.countryName.size() <= 80))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['photoURL']) || (request.resource.data.photoURL is string && (request.resource.data.photoURL == '' || request.resource.data.photoURL.matches('^https://res[.]cloudinary[.]com/[^ ]+$'))));
       allow delete: if false;
     }
     match /sellerVerificationRequests/{uid} {
@@ -30,13 +37,12 @@ service cloud.firestore {
       allow create: if verifiedUser() && request.auth.uid == uid
         && get(/databases/$(database)/documents/users/$(uid)).data.status == 'active'
         && request.resource.data.uid == uid && request.resource.data.status == 'pending'
+        && validSellerVerificationData()
         && request.resource.data.keys().hasOnly(['uid', 'businessName', 'phone', 'businessType', 'status', 'createdAt', 'updatedAt']);
       allow update: if verifiedUser() && request.auth.uid == uid
         && resource.data.uid == uid && resource.data.status == 'rejected'
         && request.resource.data.uid == uid && request.resource.data.status == 'pending'
-        && request.resource.data.businessName is string && request.resource.data.businessName.size() >= 2
-        && request.resource.data.phone is string && request.resource.data.phone.size() >= 7
-        && request.resource.data.businessType is string && request.resource.data.businessType.size() >= 2
+        && validSellerVerificationData()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['businessName', 'phone', 'businessType', 'status', 'updatedAt']);
       allow delete: if false;
     }

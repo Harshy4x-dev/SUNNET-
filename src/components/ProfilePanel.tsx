@@ -7,14 +7,7 @@ import { Camera, Save, UserRound } from "lucide-react";
 import { db } from "../lib/firebase";
 import { ensureUserProfile } from "../lib/profiles";
 
-type CloudinarySignature = {
-  cloudName: string;
-  apiKey: string;
-  timestamp: number;
-  folder: string;
-  publicId: string;
-  signature: string;
-};
+const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
 
 export default function ProfilePanel({ user }: { user: User }) {
   const [name,setName]=useState(user.displayName ?? "");
@@ -43,31 +36,26 @@ export default function ProfilePanel({ user }: { user: User }) {
     setError("");setMessage("");
     if(!selected){setFile(null);return;}
     if(!["image/jpeg","image/png","image/webp"].includes(selected.type)){setError("Choose a JPG, PNG or WebP image.");event.target.value="";return;}
-    if(selected.size>3*1024*1024){setError("Your profile photo must be 3 MB or smaller.");event.target.value="";return;}
+    if(selected.size>MAX_PHOTO_BYTES){setError("Your profile photo must be 3 MB or smaller.");event.target.value="";return;}
     setFile(selected);
   };
   const uploadProfilePhoto=async(selected:File)=>{
-    const token=await user.getIdToken();
-    const signatureResponse=await fetch("/api/profile-photo-signature",{
-      method:"POST",
-      headers:{Authorization:`Bearer ${token}`}
+    const dataUrl=await new Promise<string>((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onerror=()=>reject(new Error("Could not read the selected photo."));
+      reader.onload=()=>typeof reader.result==="string"?resolve(reader.result):reject(new Error("Could not read the selected photo."));
+      reader.readAsDataURL(selected);
     });
-    const signatureData=await signatureResponse.json().catch(()=>({}));
-    if(!signatureResponse.ok)throw new Error(signatureData.error||"Could not prepare your photo upload.");
-    const signed=signatureData as CloudinarySignature;
-    const form=new FormData();
-    form.append("file",selected);
-    form.append("api_key",signed.apiKey);
-    form.append("timestamp",String(signed.timestamp));
-    form.append("folder",signed.folder);
-    form.append("public_id",signed.publicId);
-    form.append("overwrite","true");
-    form.append("signature",signed.signature);
-    const uploadResponse=await fetch(`https://api.cloudinary.com/v1_1/${signed.cloudName}/image/upload`,{method:"POST",body:form});
-    const uploadData=await uploadResponse.json().catch(()=>({}));
-    if(!uploadResponse.ok)throw new Error(uploadData.error?.message||"Cloud photo upload failed. Please try again.");
-    if(typeof uploadData.secure_url!=="string")throw new Error("The photo service did not return a secure image URL.");
-    return uploadData.secure_url as string;
+    const token=await user.getIdToken();
+    const response=await fetch("/api/profile-photo-upload",{
+      method:"POST",
+      headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},
+      body:JSON.stringify({dataUrl})
+    });
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.error||"Profile photo upload failed. Please try again.");
+    if(typeof result.secureUrl!=="string")throw new Error("The photo service did not return a valid image URL.");
+    return result.secureUrl as string;
   };
   const save=async(event:FormEvent<HTMLFormElement>)=>{
     event.preventDefault();setBusy(true);setError("");setMessage("");
@@ -76,10 +64,12 @@ export default function ProfilePanel({ user }: { user: User }) {
       if(!user.emailVerified)throw new Error("Verify your email before saving your profile.");
       await ensureUserProfile(user);
       const cleanName=name.trim();
-      if(cleanName.length<2)throw new Error("Enter your full name.");
+      const cleanPhone=phone.trim();
+      if(cleanName.length<2||cleanName.length>80)throw new Error("Your full name must be between 2 and 80 characters.");
+      if(cleanPhone.length>24)throw new Error("Your phone number must be 24 characters or fewer.");
       let nextPhoto=photo;
       if(file)nextPhoto=await uploadProfilePhoto(file);
-      await updateDoc(doc(db,"users",user.uid),{displayName:cleanName,phoneNumber:phone.trim(),photoURL:nextPhoto,updatedAt:serverTimestamp()});
+      await updateDoc(doc(db,"users",user.uid),{displayName:cleanName,phoneNumber:cleanPhone,photoURL:nextPhoto,updatedAt:serverTimestamp()});
       await updateProfile(user,{displayName:cleanName,photoURL:nextPhoto||null});
       setPhoto(nextPhoto);setFile(null);setMessage("Your SUNNET profile has been updated.");
     }catch(e){setError(e instanceof Error?e.message:"Could not save your profile.");}
