@@ -181,6 +181,45 @@ test("only verified sellers can create pending-review listings", async () => {
   }));
 });
 
+
+test("seller verification requests enforce field length limits on create and resubmission", async () => {
+  const uid = "seller-application-user";
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "users", uid), profile(uid, uid + "@example.com"));
+  });
+  const db = env.authenticatedContext(uid, {
+    email: uid + "@example.com",
+    email_verified: true,
+  }).firestore();
+  const requestRef = doc(db, "sellerVerificationRequests", uid);
+  const valid = {
+    uid,
+    businessName: "Example Store",
+    phone: "+2348012345678",
+    businessType: "Retail",
+    status: "pending",
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+
+  await assertSucceeds(setDoc(requestRef, valid));
+  await assertFails(setDoc(doc(db, "sellerVerificationRequests", "oversized"), {
+    ...valid,
+    uid: "oversized",
+    businessName: "B".repeat(121),
+  }));
+
+  await env.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), "sellerVerificationRequests", uid), {
+      ...valid,
+      status: "rejected",
+    });
+  });
+  await assertFails(updateDoc(requestRef, { businessName: "B".repeat(121), status: "pending" }));
+  await assertFails(updateDoc(requestRef, { phone: "1".repeat(25), status: "pending" }));
+  await assertFails(updateDoc(requestRef, { businessType: "T".repeat(81), status: "pending" }));
+});
+
 test("profile photo writes through Firebase Storage are always denied", async () => {
   const uid = "photo-owner";
   const storage = env.authenticatedContext(uid, {
