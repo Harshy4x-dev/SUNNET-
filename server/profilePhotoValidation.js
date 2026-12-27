@@ -6,7 +6,7 @@ export const PROFILE_PHOTO_MIME_TO_FORMAT = Object.freeze({
   "image/webp": "webp",
 });
 
-const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
+export const MAX_PROFILE_PHOTO_BYTES = 3 * 1024 * 1024;
 const PNG_SIGNATURE = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
 
 export function decodeProfilePhotoDataUrl(value) {
@@ -17,7 +17,7 @@ export function decodeProfilePhotoDataUrl(value) {
   const mime = match[1];
   const encoded = match[2];
   const bytes = Buffer.from(encoded, "base64");
-  if (!bytes.length || bytes.length > MAX_PHOTO_BYTES || bytes.toString("base64") !== encoded) return null;
+  if (!bytes.length || bytes.length > MAX_PROFILE_PHOTO_BYTES || bytes.toString("base64") !== encoded) return null;
 
   const isJpeg = mime === "image/jpeg" && bytes.length >= 3 &&
     bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
