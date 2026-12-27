@@ -1,4 +1,4 @@
-import type { VercelRequest, VercelResponse } from "@vercel/node";
+import type { VercelRequest, VercelResponse } from "../../server/vercel-types.js";
 import { methodNotAllowed } from "../../server/admin.js";
 import { sendSunnetOtp } from "../../server/emailOtp.js";
 import { verifyEmailHandler } from "../../server/authRoutes.js";
